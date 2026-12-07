@@ -8,8 +8,8 @@
 | 2. Технічний опис | [Архітектура](06_ARCHITECTURE.md), [API](08_API_SPEC.md), [безпека](11_SECURITY.md), [реалізація MVP](19_MVP_IMPLEMENTATION.md), [дизайн і Stitch](22_STITCH_LOCAL_HANDOFF.md). Оригінали десяти HTML-макетів у `reference/stitch/screens/`. | Пояснення вибору 12 лінійних SVG-символів і угоди щодо ролей. Для прикладів використати наявні порівняння. |
 | 3. Промпт-паспорт | [Журнал промптів](16_PROMPT_LOG.md), `prompts/`, [AI-ролі](07_AI_AGENTS.md), [журнал технічних рішень](00_DECISIONS.md). | Відібрати ключові ітерації й пояснити їхній вплив. |
 | 4. Тести й Lighthouse | [План](12_TEST_PLAN.md), [критерії приймання](15_ACCEPTANCE.md), [Antigravity](23_INDEPENDENT_QA_AUDIT.md), [виправлення QA](24_QA_REMEDIATION.md), [контроль 3.1 і регресія](../evidence/qa/alternative-detailed-2026-12-07.md). | Повторити Edge E2E у дієвому середовищі, зберегти публічний Lighthouse після релізу. Повний Detailed ще не підтверджено. |
-| 5. GitHub | [Репозиторій публікації](https://github.com/beth-mdv/ideacourt). `10539ea` і `22032fd` — ідентифікатори оригінальної локальної історії. У публічній очищеній копії коміти мають нові SHA. | Посилання на зелений GitHub Actions після запуску. |
-| 6. Розміщений сайт | `vercel.json`, `.github/workflows/ci-deploy.yml`, [інструкція й smoke](13_DEPLOYMENT.md). Локальний артефакт перевірено на тестовому origin. | Фактичний HTTPS-домен після Gate C, публічні перевірки маршрутів, аналітики й контакту. |
+| 5. GitHub | [Репозиторій публікації](https://github.com/beth-mdv/ideacourt), [успішний ручний CI](https://github.com/beth-mdv/ideacourt/actions/runs/47902298263) і [успішний CI від push](https://github.com/beth-mdv/ideacourt/actions/runs/47903972624) для `0597ba8`. | Посилання на CI зафіксованої версії після push власниці. |
+| 6. Розміщений сайт | [Публічне демо Vercel](https://ideacourt-six.vercel.app/) та [HTTP-перевірки](../evidence/qa/public-demo-release-2026-12-07.md). | Зафіксувати публікацію фінального коміту після push власниці. |
 | 7. Висновки | [Нотатки для захисту](21_ORAL_DEFENSE.md), [статус задач](14_TASKS.md), [залишки аудиту](24_QA_REMEDIATION.md). | Інтерпретація результатів власницею і фінальні висновки. |
 
 ## Візуальні докази
@@ -26,4 +26,5 @@
 - [Реальний Quick на 3.5 і приймання Formspree](../evidence/qa/provider-contact-recheck-2026-12-07.md). У папці результатів чату також є санітизовані `IdeaCourt_Live_Smoke_2026-12-07.json` та `IdeaCourt_Gemini_Formspree_Recheck_2026-12-07.json`.
 - [Detailed 3.5 після виправлень і підтвердження листа](../evidence/qa/qa-remediation-2026-12-07.md). На 3.5 валідовано виступ прокурора. Підстава для AC08 — раніше отриманий власницею тестовий лист.
 - [Контроль Detailed 3.1](../evidence/qa/alternative-detailed-2026-12-07.md). Дві відповіді 503, нуль валідованих етапів. Знімка завершеного реального Detailed немає.
+- Власниця підтвердила Quick на реальному Gemini після виправлення посилань на аргументи та погодила фінальне представлення зали. [Цільова регресія та стан релізу](../evidence/qa/public-demo-release-2026-12-07.md)
 - [Gate A](18_OWNER_APPROVAL.md), [архітектурні рішення](00_DECISIONS.md) і попередній `IdeaCourt_Gate_A.md` у результатах чату підтверджують погодження архітектури. Gate C погоджено для публічного демо. [Докази релізу](../evidence/qa/public-demo-release-2026-12-07.md)

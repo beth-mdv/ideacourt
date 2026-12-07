@@ -10,6 +10,8 @@ const object = properties => ({
 const string = maxLength => ({ type: 'string', minLength: 1, maxLength })
 const choice = values => ({ type: 'string', enum: values })
 const list = (items, minItems, maxItems) => ({ type: 'array', items, minItems, maxItems })
+const maxArguments = 4
+const argumentId = (roleId, index) => `${roleId}:arg:${index + 1}`
 
 const argument = object({
   claim: string(800),
@@ -18,13 +20,13 @@ const argument = object({
 })
 const noteList = list(string(500), 1, 5)
 
-export function speechSchema(roleId, targetArgumentIds) {
+export function speechSchema(roleId, targetArgumentIds, minArguments = 2) {
   const knownTargets = targetArgumentIds?.length
   const objection = object({ targetArgumentId: knownTargets ? choice(targetArgumentIds) : string(48), reason: string(500) })
   const maxObjections = roleId === 'prosecutor' || knownTargets === 0 ? 0 : 2
   const properties = {
     summary: string(500),
-    arguments: list(argument, 2, 4),
+    arguments: list(argument, minArguments, maxArguments),
     objections: list(objection, 0, maxObjections),
   }
   if (roleId !== 'prosecutor' && roleId !== 'defense') properties.vote = choice(VOTES)
@@ -55,9 +57,22 @@ export function verdictSchema(criteria, objectionIds) {
   })
 }
 
+export function quickRolePlans(roleIds) {
+  const [prosecutorIds, defenseIds] = ['prosecutor', 'defense'].map(roleId =>
+    Array.from({ length: maxArguments }, (_, index) => argumentId(roleId, index)))
+  const juryTargets = [...prosecutorIds, ...defenseIds]
+  // Quick generates the references and their targets together. Every advertised side slot must exist.
+  return roleIds.map(id => {
+    if (id === 'prosecutor') return { id, argumentIds: prosecutorIds, targetArgumentIds: [] }
+    if (id === 'defense') return { id, argumentIds: defenseIds, targetArgumentIds: prosecutorIds }
+    return { id, targetArgumentIds: juryTargets }
+  })
+}
+
 export function quickSchema(roles, criteria) {
   return object({
-    speeches: object(Object.fromEntries(roles.map(role => [role, speechSchema(role)]))),
+    speeches: object(Object.fromEntries(roles.map(({ id, argumentIds, targetArgumentIds }) =>
+      [id, speechSchema(id, targetArgumentIds, argumentIds?.length)]))),
     verdict: verdictSchema(criteria),
   })
 }
@@ -113,7 +128,7 @@ export function makeSpeech(roleId, draft, context, path = '$') {
     return { id: `${roleId}:obj:${index + 1}`, targetArgumentId, reason }
   })
   const args = draft.arguments.map(({ claim, reason, evidenceStatus }, index) => ({
-    id: `${roleId}:arg:${index + 1}`,
+    id: argumentId(roleId, index),
     claim,
     reason,
     evidenceStatus: ['inference', 'assumption'].includes(evidenceStatus) ? evidenceStatus : 'unverified',

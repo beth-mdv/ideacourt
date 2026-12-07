@@ -71,7 +71,7 @@ function speech(roleId) {
     ],
     objections,
   }
-  return jurors.includes(roleId) ? { ...common, vote: 'revise' } : common
+  return roleId === 'prosecutor' || roleId === 'defense' ? common : { ...common, vote: 'revise' }
 }
 
 function verdict(criteria) {
@@ -93,7 +93,12 @@ function verdict(criteria) {
 
 function generateHearing({ data }) {
   if (data.roles && data.criteria) {
-    return { speeches: Object.fromEntries(data.roles.map(({ id }) => [id, speech(id)])), verdict: verdict(data.criteria) }
+    const speeches = Object.fromEntries(data.roles.map(({ id }) => [id, speech(id)]))
+    for (const side of ['prosecutor', 'defense']) {
+      speeches[side].arguments.push({ claim: 'The pilot needs a clear stop rule.',
+        reason: 'A stop rule bounds the cost of testing.', evidenceStatus: 'inference' })
+    }
+    return { speeches, verdict: verdict(data.criteria) }
   }
   if (data.roles) return Object.fromEntries(data.roles.map(({ id }) => [id, speech(id)]))
   if (data.criteria) return verdict(data.criteria)
@@ -290,6 +295,71 @@ describe('Gemini JSON pipelines', () => {
     expect(generate).toHaveBeenCalledTimes(1)
   })
 
+  describe('Quick investor objection references', () => {
+    const selection = { ...quick, juryIds: ['investor', 'user', 'technical'] }
+    const prosecutorIds = ['prosecutor:arg:1', 'prosecutor:arg:2', 'prosecutor:arg:3', 'prosecutor:arg:4']
+    const defenseIds = ['defense:arg:1', 'defense:arg:2', 'defense:arg:3', 'defense:arg:4']
+
+    function scenario(targetArgumentId, adjust = () => {}) {
+      const upstream = vi.fn(async (_url, { body }) => {
+        const draft = generateHearing({ data: JSON.parse(JSON.parse(body).input) })
+        draft.speeches.investor.objections = [{ targetArgumentId, reason: 'The cost limit needs a measurable trigger.' }]
+        draft.verdict.objectionResolutions.push({ objectionId: 'investor:obj:1', resolution: 'Set a maximum pilot budget before launch.' })
+        adjust(draft)
+        return Response.json({ status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text: JSON.stringify(draft) }] }] })
+      })
+      const handler = handlerFor(null, { makeProvider: settings => createGeminiProvider(settings, upstream) })
+      const body = start(selection)
+      return { upstream, request: () => handler(trialRequest(body)) }
+    }
+
+    it('uses a closed target list in the Gemini payload and preserves a valid fourth-argument objection and its resolution', async () => {
+      const { request, upstream } = scenario('defense:arg:4')
+      const response = await request()
+      expect(response.status).toBe(200)
+      const result = await response.json()
+      expect(result.speeches[1].arguments.map(argument => argument.id)).toEqual(defenseIds)
+      expect(result.speeches.find(speech => speech.roleId === 'investor').objections).toEqual([
+        { id: 'investor:obj:1', targetArgumentId: 'defense:arg:4', reason: 'The cost limit needs a measurable trigger.' },
+      ])
+      expect(result.verdict.objectionResolutions).toContainEqual({ objectionId: 'investor:obj:1',
+        targetArgumentId: 'defense:arg:4', resolution: 'Set a maximum pilot budget before launch.' })
+      expect(upstream).toHaveBeenCalledTimes(1)
+
+      const payload = JSON.parse(upstream.mock.calls[0][1].body)
+      const { roles } = JSON.parse(payload.input)
+      expect(roles.find(role => role.id === 'investor').targetArgumentIds).toEqual([...prosecutorIds, ...defenseIds])
+      expect(roles.find(role => role.id === 'defense')).toMatchObject({ argumentIds: defenseIds, targetArgumentIds: prosecutorIds })
+      const { prosecutor, defense, investor } = payload.response_format.schema.properties.speeches.properties
+      expect(prosecutor.properties.arguments).toMatchObject({ minItems: 4, maxItems: 4 })
+      expect(defense.properties.arguments).toMatchObject({ minItems: 4, maxItems: 4 })
+      expect(prosecutor.properties.objections.maxItems).toBe(0)
+      expect(defense.properties.objections.items.properties.targetArgumentId.enum).toEqual(prosecutorIds)
+      expect(investor.properties.objections.items.properties.targetArgumentId.enum).toEqual([...prosecutorIds, ...defenseIds])
+    })
+
+    it('reproduces the investor diagnostic with retryable false after the allowed manual retry', async () => {
+      const { request, upstream } = scenario('investor:arg:1')
+      const error = {
+        code: 'INVALID_PROVIDER_OUTPUT', messageKey: 'errors.INVALID_PROVIDER_OUTPUT',
+        diagnostic: { reason: 'INVALID_ARGUMENT_REFERENCE', path: '$.speeches.investor.objections[0].targetArgumentId' },
+      }
+      for (const retryable of [true, false]) {
+        const response = await request()
+        expect(response.status).toBe(502)
+        expect(await response.json()).toEqual({ error: { ...error, retryable } })
+      }
+      expect(upstream).toHaveBeenCalledTimes(2)
+    })
+
+    it('rejects a response that omits an advertised side argument', async () => {
+      const { request } = scenario('defense:arg:4', draft => { draft.speeches.defense.arguments.pop() })
+      const response = await request()
+      expect(response.status).toBe(502)
+      expect((await response.json()).error.diagnostic).toEqual({ reason: 'ARRAY_TOO_SHORT', path: '$.speeches.defense.arguments' })
+    })
+  })
+
   it('advances Detailed with exactly four calls, displays 1/2/6 speeches, and evaluates grouped votes', async () => {
     const generate = vi.fn(async specification => generateHearing(specification))
     const handler = handlerFor(generate)
@@ -315,6 +385,27 @@ describe('Gemini JSON pipelines', () => {
       expect(data.previousVerdict).toBe(input.parentContext)
     }
     expect(generate).toHaveBeenCalledTimes(4)
+  })
+
+  it.each([['uk', 'Ukrainian'], ['en', 'English']])('instructs all five generation prompts to use the selected %s locale', async (locale, language) => {
+    const generate = vi.fn(async specification => generateHearing(specification))
+    const handler = handlerFor(generate)
+    const text = 'Keep the campus name «Кампус North Hall» and assess accessibility.'
+    const quickResponse = await handler(trialRequest(start({ ...quick, locale, text })))
+    expect(await quickResponse.json()).toMatchObject({ locale, mode: 'quick', status: 'complete' })
+    let response = await handler(trialRequest(start({ ...input, locale, text })))
+    for (const step of ['defense', 'jury', 'judge']) {
+      const partial = await response.json()
+      expect(partial).toMatchObject({ locale, status: 'partial', nextStep: step })
+      response = await handler(trialRequest(advance(partial)))
+    }
+    expect(await response.json()).toMatchObject({ locale, mode: 'detailed', status: 'complete' })
+    expect(generate).toHaveBeenCalledTimes(5)
+    for (const [{ instruction, data }] of generate.mock.calls) {
+      expect(instruction).toContain(`Write all generated narrative text in ${language} (${locale})`)
+      expect(instruction).toContain('Preserve proper names and any quoted original wording')
+      expect(data).toMatchObject({ locale, language, proposal: text })
+    }
   })
 
   it('rejects skipped steps, reused checkpoints, and tampering without charging another request', async () => {

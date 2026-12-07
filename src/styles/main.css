@@ -223,37 +223,35 @@ textarea.input { resize: vertical; }
 .court-form-footer .actions { margin-left: auto; }
 .court-edit > summary, .trial-examples > h2 { margin-bottom: var(--spacing-sm); }
 .trial-recovery { padding: 0 var(--spacing-md); }
-.hearing-progress, .hearing-progress-controls { @apply flex flex-wrap items-center justify-between gap-md; }
+.hearing-progress { @apply grid gap-sm; }
+.hearing-progress-row, .hearing-progress-controls { @apply flex flex-wrap items-center justify-between gap-sm; }
 .hearing-progress-controls { margin-left: auto; }
+.hearing-phase { @apply text-body-sm; color: var(--muted); }
+.hearing-phase:empty { display: none; }
+.hearing-case-id { min-width: 0; }
+.hearing-skip { @apply px-sm text-label-sm; }
 .court-cancel { @apply px-sm py-xs text-label-sm; color: var(--danger); border-color: var(--danger); }
-.step-list { @apply flex flex-wrap items-center gap-lg text-muted; }
-.step-list [aria-current="step"] { color: var(--accent); }
+.step-list { @apply grid grid-cols-4 gap-sm text-muted; }
+.step-list li { @apply flex items-center gap-xs rounded-sm border border-line p-xs; min-width: 0; overflow-wrap: anywhere; }
+.step-list [aria-current="step"] { color: var(--accent); border-color: var(--accent); }
 .step-list [data-done="true"] { color: var(--success-ink); }
-.hearing-roles { @apply grid gap-md; }
-.hearing-judge { @apply mx-auto flex w-full items-center gap-md; max-width: 32rem; }
-.hearing-judge .role-symbol { width: 40px; height: 40px; }
+.step-index { @apply font-semibold tabular-nums; }
+.hearing-roles, .hearing-statements { @apply grid gap-md; }
 .hearing-opponents { @apply grid grid-cols-2 gap-md; }
-.hearing-role { @apply grid content-start gap-sm; }
-.hearing-role[data-active="true"] { border-color: var(--accent); }
+.hearing-role { @apply grid min-w-0 content-start gap-sm; }
+.hearing-role[data-active] { border-color: var(--accent); }
 .hearing-role .role-symbol { width: 32px; height: 32px; }
 .hearing-role-head { @apply flex flex-wrap items-center justify-between gap-xs; }
+.hearing-role-name { @apply flex min-w-0 items-center gap-sm; }
+.hearing-role-name .role-symbol { flex-shrink: 0; }
+.hearing-summary { @apply text-body-sm; white-space: pre-wrap; }
+.hearing-summary:not([lang]) { color: var(--muted); }
 .role-state { color: var(--muted); }
-.hearing-role[data-active="true"] .role-state { @apply rounded-full px-sm py-xs; background: var(--solid-accent); color: var(--accent-ink); }
+.hearing-role[data-active] .role-state { @apply rounded-full px-sm py-xs; background: var(--solid-accent); color: var(--accent-ink); }
 .hearing-jury { @apply grid gap-sm; }
-.hearing-jury ul { @apply grid gap-sm; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
-.hearing-jury li { @apply grid items-center gap-x-sm rounded-sm border border-line bg-panel p-sm; grid-template-columns: auto minmax(0, 1fr); }
-.hearing-jury li > :last-child { grid-column: 2; }
-.juror-title { font-weight: 600; }
-.loading-lines { @apply grid gap-sm; }
-.loading-lines span { @apply block h-4 rounded-sm bg-[var(--fill-high)]; }
-.loading-lines span:first-child { width: 75%; }
-.loading-lines span:last-child { width: 83.333%; }
-.speech-list { @apply grid gap-sm; }
-.transcript-title { @apply border-b border-line pb-sm; }
-.hearing-transcript .speech { @apply rounded-sm bg-panel p-sm text-body-sm; }
-.role-card { @apply flex items-start gap-sm; }
-.hearing-transcript .role-card .role-symbol { display: none; }
-.speech .argument { @apply border-t border-line pt-sm; }
+.hearing-jurors { @apply grid grid-cols-3 gap-md; }
+.hearing-jurors[data-count="4"] { @apply grid-cols-4; }
+.hearing-role .argument { @apply border-t border-line pt-sm text-body-sm; }
 .verdict-layout { gap: var(--spacing-lg); }
 .verdict-banner { padding: var(--spacing-lg); }
 .verdict-head { @apply grid gap-md; grid-template-columns: minmax(0, 1fr) minmax(0, 20rem); }
@@ -317,7 +315,7 @@ textarea.input { resize: vertical; }
 
 @media (768px <= width < 980px) {
   .header-inner, .site-nav { gap: 12px; }
-  .hearing-jury ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hearing-jurors, .hearing-jurors[data-count="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .court-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -374,32 +372,18 @@ textarea.input { resize: vertical; }
   .home-controls .primary .icon { display: none; }
 
   [data-page="courtroom"] main, .court-layout { gap: var(--spacing-md); }
-  .court-layout, .hearing-opponents, .hearing-jury ul, .verdict-panels, .verdict-head { grid-template-columns: minmax(0, 1fr); }
+  .court-layout, .hearing-opponents, .hearing-jurors, .hearing-jurors[data-count="4"],
+  .verdict-panels, .verdict-head { grid-template-columns: minmax(0, 1fr); }
   .court-layout > :first-child, .court-layout > :last-child { grid-column: 1; }
   .court-heading { padding: 0; border: 0; }
   .court-heading h1 { @apply sr-only; }
   .court-heading:not(:has(.actions > *)) { position: absolute; }
-  main:has(.hearing-progress) .court-heading { @apply sr-only; }
   .trial-form, .court-jury, .verdict-banner { padding: var(--spacing-md); }
   .court-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hearing-progress { padding: var(--spacing-sm); flex-wrap: nowrap; }
-  .hearing-progress .step-list li:not([aria-current="step"]) { display: none; }
-  .court-cancel { position: absolute; z-index: 1; top: 6px; right: 46px; }
-  body:has(.court-cancel) .header-inner .brand { max-width: calc(100% - 130px); }
-  .hearing-judge { max-width: none; gap: var(--spacing-sm); }
-  .hearing-judge .role-symbol { width: 36px; height: 36px; }
-  .hearing-opponents { gap: var(--spacing-md); }
+  .hearing-progress { padding: var(--spacing-sm); }
+  .hearing-progress .step-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hearing-progress-controls { margin-left: 0; }
   .hearing-role { gap: var(--spacing-xs); }
-  .hearing-role .role-symbol { width: 18px; height: 18px; border: 0; background: transparent; }
-  .hearing-jury li .icon { display: none; }
-  .hearing-jury ul { gap: var(--spacing-xs); }
-  .hearing-jury li { display: flex; justify-content: space-between; padding: 0; border: 0; background: transparent; }
-  .juror-title { @apply text-body-sm; }
-  .hearing-transcript :is(.trial-transcript, .speech-list) { gap: var(--spacing-xs); }
-  .hearing-transcript .speech { background: transparent; border: 0; padding: 0; }
-  .hearing-transcript .role-card .meta { display: none; }
-  .hearing-transcript .speech p { margin-top: 0; }
-  .transcript-title { border: 0; padding: 0; }
   .score { @apply text-display-mobile; }
   .verdict-score { text-align: left; }
   .verdict-actions { justify-content: flex-start; }

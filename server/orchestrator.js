@@ -1,7 +1,7 @@
 import catalog from '../shared/data.json' with { type: 'json' }
 import { CONTINUATION_TTL_MS, NEXT_STEP } from './continuation.js'
 import { judgePrompt, juryPrompt, quickPrompt, rolePrompt } from './prompts.js'
-import { jurySchema, makeSpeech, makeVerdict, quickSchema, speechSchema, validateOutput, verdictSchema } from './schemas.js'
+import { jurySchema, makeSpeech, makeVerdict, quickRolePlans, quickSchema, speechSchema, validateOutput, verdictSchema } from './schemas.js'
 
 export function startTrial(input, runId, model, now) {
   return {
@@ -23,9 +23,10 @@ export function prepareTrialStep(state, step) {
   const targetArgumentIds = speeches.flatMap(speech => speech.arguments.map(argument => argument.id))
 
   if (step === 'quick') {
+    const roles = quickRolePlans(roleIds)
     return {
-      ...quickPrompt(input, roleIds, criteria),
-      schema: quickSchema(roleIds, criterionIds),
+      ...quickPrompt(input, roles, criteria),
+      schema: quickSchema(roles, criterionIds),
       maxOutputTokens: 8192,
       timeoutMs: 45000,
       prepareResult(draft) {

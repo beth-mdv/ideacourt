@@ -1,6 +1,6 @@
 # Реліз на Vercel і CI/CD
 
-**Gate C погоджено для публічного демо.** Репозиторій публікації — [beth-mdv/ideacourt](https://github.com/beth-mdv/ideacourt). Виробничий домен фіксується після перевірки Vercel. Демо призначене для Vercel Hobby як особистий некомерційний навчальний проєкт. Виробничий Live потребує окремого погодження та перевірки безпеки. [Умови Vercel Hobby](https://vercel.com/docs/plans/hobby)
+**Gate C погоджено для публічного демо.** Публічна адреса — [ideacourt-six.vercel.app](https://ideacourt-six.vercel.app/), репозиторій — [beth-mdv/ideacourt](https://github.com/beth-mdv/ideacourt). Демо працює на Vercel Hobby як особистий некомерційний навчальний проєкт. Виробничий Live потребує окремого погодження та перевірки безпеки. [Умови Vercel Hobby](https://vercel.com/docs/plans/hobby)
 
 ## 1. GitHub і очищена гілка публікації
 
@@ -14,9 +14,11 @@ git check-ignore .env.local .ideacourt/quota.json .vercel/project.json
 git push -u origin main
 ```
 
-3. У GitHub → **Settings → Secrets and variables → Actions → Variables** тримайте `PRODUCTION_APPROVED=false` до завершення налаштування Vercel. У **Actions → IdeaCourt** перевірте `test`, зокрема збірку, Vitest і E2E з моками. Перший push коду може пройти з пропущеним job `production`.
+3. Перевірте `test` у [GitHub Actions](https://github.com/beth-mdv/ideacourt/actions/workflows/ci-deploy.yml). Доступний ручний запуск `workflow_dispatch`. Виробниче завдання запускається тільки після `push` у `main`, успішного `test` і `PRODUCTION_APPROVED=true`.
 
-## 2. Порожній проєкт Vercel і канонічний домен
+## 2. Vercel і канонічний домен
+
+Для наявного проєкту зберігайте origin `https://ideacourt-six.vercel.app` та чинну конфігурацію Hobby. Наведені нижче команди описують початкове налаштування порожнього проєкту.
 
 Увійдіть у власний простір **Hobby**. Для одного керованого deploy-шляху створіть порожній проєкт без імпорту Git. `project add` і `link` готують проєкт і прив’язку. Наведені команди запускаються лише після погодження відповідного налаштування. Версія CLI `68.6.0` наявна в npm на дату перевірки. [Команда project](https://vercel.com/docs/cli/project) · [Команда link](https://vercel.com/docs/cli/link)
 
@@ -35,7 +37,7 @@ npx --yes $cli link --yes --project $project --scope $scope
 
 | Змінна | Значення |
 |---|---|
-| `IDEACOURT_PUBLIC_ORIGIN` | Фактичний `https://` origin з Domains без кінцевого `/`, без шляху. Збірка вимагає його для canonical, `og:url` та абсолютного `og:image`. |
+| `IDEACOURT_PUBLIC_ORIGIN` | `https://ideacourt-six.vercel.app` без кінцевого `/`. Збірка використовує його для canonical, `og:url` та абсолютного `og:image`. |
 | `LIVE_ENABLED`, `SEARCH_ENABLED` | `false`. Публічне демо доступне без ключа. `GEMINI_API_KEY`, `LIVE_ACCESS_CODE`, `TRIAL_ACCESS_CODE_HASH` і `LOCAL_GEMINI_TIMEOUT_MS` залишаються локальними. |
 | `CONTACT_ENABLED` | `true` для реальної форми. Для чернетки залиште `false`. |
 | `CONTACT_ALLOWED_ORIGIN` | Той самий фактичний HTTPS origin. |

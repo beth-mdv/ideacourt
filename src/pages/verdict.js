@@ -1,59 +1,10 @@
 import { getRole } from '../shared/catalog.js'
 import { copyText, downloadText } from '../shared/clipboard.js'
 import { drawChart } from '../shared/chart.js'
-import { badge, button, el, icon, notice } from '../shared/dom.js'
+import { badge, button, el, notice, roleSymbol } from '../shared/dom.js'
 import { caseHref, findCase } from '../shared/history.js'
-import { argumentEvidence, confidenceLabel, evidenceLabel, resultText, verifiedSources } from '../shared/result.js'
+import { confidenceLabel, resultText, verifiedSources } from '../shared/result.js'
 import { dateLabel, decisionLabel, localize, modeLabel, sourceLabel, words } from '../shared/settings.js'
-
-export function renderTranscript(result, data, { onView, openRoles = new Set() }) {
-  const sources = verifiedSources(result)
-  const sourceIds = new Set(sources.map(source => source.id))
-  const argumentsById = Object.fromEntries(result.speeches.flatMap(speech =>
-    speech.arguments.map(argument => [argument.id, argument.claim])))
-
-  function speechCard(speech) {
-    const role = getRole(data, speech.roleId)
-    const details = el('details', { class: 'mt-2', open: openRoles.has(speech.roleId) },
-      el('summary', { class: 'text-accent font-semibold min-h-11 leading-11', id: `speech-${speech.roleId}` },
-        words('Аргументи й заперечення', 'Arguments and objections')),
-      el('div', { class: 'stack mt-2' },
-        speech.arguments.map(arg => {
-          const status = argumentEvidence(arg, sourceIds)
-          return el('div', { class: 'argument breakable stack' },
-            el('p', { class: 'font-semibold' }, arg.claim),
-            el('p', {}, arg.reason),
-            el('div', {}, badge(evidenceLabel(status), ['inference', 'supported', 'contradicted'].includes(status) ? null : 'warning')))
-        }),
-        speech.objections.map(objection => el('div', { class: 'argument breakable' },
-          el('strong', {}, words('Заперечення', 'Objection')),
-          el('p', {}, objection.reason),
-          Object.hasOwn(argumentsById, objection.targetArgumentId)
-            ? el('p', { class: 'meta' }, `${words('До аргументу', 'Against argument')}: ${argumentsById[objection.targetArgumentId]}`) : null))))
-    details.addEventListener('toggle', () => { if (details.isConnected) onView(speech.roleId, details.open) })
-    return el('article', { class: 'card speech breakable', 'data-role': speech.roleId },
-      el('div', { class: 'role-card' },
-        el('span', { class: 'role-symbol' }, icon(speech.roleId)),
-        el('div', {},
-          el('h3', {}, localize(role.label)), el('p', { class: 'meta' }, localize(role.description)))),
-      el('p', { class: 'mt-3' }, speech.summary), details)
-  }
-  const judge = getRole(data, 'judge')
-  return el('section', {
-    class: 'stack trial-transcript', 'aria-label': words('Стрічка засідання', 'Trial transcript'),
-    'data-testid': result.verdict ? null : 'trial-partial',
-  },
-    el('h2', { class: 'text-title-md transcript-title' }, words('Стенограма', 'Transcript')),
-    result.verdict ? null : el('p', { class: 'meta' },
-      words('Показано отримані виступи. Вердикт ще не сформовано.', 'Available statements are shown here. The verdict is pending.')),
-    el('div', { class: 'speech-list' }, result.speeches.map(speechCard),
-      result.verdict ? el('article', { class: 'card speech breakable', 'data-role': 'judge' },
-        el('div', { class: 'role-card' },
-          el('span', { class: 'role-symbol' }, icon('judge')),
-          el('div', {},
-            el('h3', {}, localize(judge.label)), el('p', { class: 'meta' }, localize(judge.description)))),
-        el('p', { class: 'mt-3' }, result.verdict.summary)) : null))
-}
 
 function resultItems(result) {
   const v = result.verdict
@@ -70,7 +21,7 @@ function resultItems(result) {
     fields.filter(([, items]) => items.length).map(([label, items]) =>
       el('section', {},
         el('h3', {}, label),
-        el('ul', { class: 'list-disc pl-4 space-y-1 breakable' }, items.map(item => el('li', {}, item))))))
+        el('ul', { class: 'list-disc pl-4 space-y-1 breakable', lang: result.locale }, items.map(item => el('li', {}, item))))))
 }
 
 function criteriaCard(result, data) {
@@ -89,7 +40,7 @@ function criteriaCard(result, data) {
       el('tr', {},
         el('th', { scope: 'row' }, label(item.id)),
         el('td', {}, item.score),
-        el('td', {}, item.reason)))))
+        el('td', { lang: result.locale }, item.reason)))))
   void drawChart(chart, canvas, criteria.map(item => label(item.id)), criteria.map(item => item.score))
   return el('section', { class: 'card stack' },
     el('h3', {}, words('Критерії оцінки', 'Evaluation Criteria')), table,
@@ -113,7 +64,7 @@ function juryVotes(result) {
       'The verdict uses the criteria and confidence. Jury votes are reported separately.')))
 }
 
-export function renderResult(result, data, { onView, openRoles, appeal, storage }) {
+export function renderResult(result, data, { appeal, storage }) {
   const v = result.verdict
   const demo = result.source === 'demo'
   const sources = verifiedSources(result)
@@ -135,7 +86,7 @@ export function renderResult(result, data, { onView, openRoles, appeal, storage 
     button(words('Подати апеляцію', 'Appeal'), { class: 'primary', 'data-testid': 'verdict-appeal', onclick: appeal }))
   return el('section', {
       class: 'stack verdict-layout', id: 'verdict', 'data-testid': 'verdict', tabindex: '-1',
-      'aria-labelledby': 'verdict-heading',
+      'aria-labelledby': 'verdict-heading', 'data-role': 'judge',
     },
     el('div', { class: 'card stack verdict-banner' },
       el('div', { class: 'verdict-head' },
@@ -143,13 +94,15 @@ export function renderResult(result, data, { onView, openRoles, appeal, storage 
           el('div', { class: 'actions' },
             badge(decisionLabel(v.decision), tone), badge(sourceLabel(result.source), demo ? 'warning' : null),
             badge(modeLabel(result.mode))),
-          el('h2', { class: 'page-title', id: 'verdict-heading' }, label),
-          el('p', { class: 'breakable' }, v.summary)),
+          el('div', { class: 'hearing-role-name' }, roleSymbol('judge', 'primary-symbol'),
+            el('div', {}, el('p', { class: 'text-label-sm muted' }, localize(getRole(data, 'judge')?.label)),
+              el('h2', { class: 'page-title', id: 'verdict-heading' }, label))),
+          el('p', { class: 'breakable', lang: result.locale }, v.summary)),
         el('div', { class: 'verdict-score' },
           el('p', { class: 'score', 'aria-label': words(`Бал: ${v.score} зі 100`, `Score: ${v.score} out of 100`) },
             `${v.score}/100`), actions)),
       status,
-      el('p', { class: 'muted breakable' }, v.decisionReason),
+      el('p', { class: 'muted breakable', lang: result.locale }, v.decisionReason),
       el('p', { class: 'meta' }, words(
         'Бал є орієнтовною оцінкою за критеріями і не вимірює ймовірність успіху.',
         'The score is a heuristic assessment against the criteria. It does not measure the likelihood of success.')),
@@ -163,7 +116,7 @@ export function renderResult(result, data, { onView, openRoles, appeal, storage 
     el('div', { class: 'verdict-panels' }, criteriaCard(result, data),
       el('section', { class: 'card stack' },
         el('h3', {}, words('Покращена ідея та наступні кроки', 'Improved Idea & Next Steps')),
-        el('p', { class: 'pre-wrap' }, v.improvedIdea),
+        el('p', { class: 'pre-wrap breakable', lang: result.locale }, v.improvedIdea),
         resultItems(result), juryVotes(result))),
     sources.length ? el('section', { class: 'card stack' },
       el('h3', {}, words('Перевірені джерела', 'Verified sources')),
@@ -171,6 +124,5 @@ export function renderResult(result, data, { onView, openRoles, appeal, storage 
         el('a', { href: source.url, rel: 'noopener noreferrer', target: '_blank', class: 'underline breakable' }, source.title)))))
       : el('p', { class: 'meta' }, words('Підтверджених зовнішніх джерел немає.', 'No verified external sources.')),
     storage && storage !== 'ok' ? notice(words('Вердикт не збережено в історії. Його можна експортувати звідси.',
-      'The verdict was not saved to history. You can export it here.'), 'warning') : null,
-    renderTranscript(result, data, { onView, openRoles }))
+      'The verdict was not saved to history. You can export it here.'), 'warning') : null)
 }

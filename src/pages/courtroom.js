@@ -3,23 +3,27 @@ import {
   charCount, inferCategory, selectJury, validateTrialInput,
 } from '../../shared/contracts.js'
 import { getCategory, getRole } from '../shared/catalog.js'
-import { exampleCards, hearingRoles } from '../shared/components.js'
+import { exampleCards } from '../shared/components.js'
 import { badge, button, el, field, notice } from '../shared/dom.js'
+import { createHearingPresentation } from '../shared/hearing-presentation.js'
 import { findCase, saveCase } from '../shared/history.js'
 import { takeHomeSetup } from '../shared/home-setup.js'
 import { createLiveTrial } from '../shared/live-trial.js'
 import { isTrialResult } from '../shared/result.js'
 import { language, localize, modeLabel, words } from '../shared/settings.js'
-import { renderResult, renderTranscript } from './verdict.js'
+import { renderHearing } from './hearing.js'
+import { renderResult } from './verdict.js'
 
 const state = {
   initialized: false, mode: 'quick', category: 'auto', text: '', manual: false, jury: [],
   example: null, exampleLocale: null, prior: null, action: null, config: null, code: '',
-  privacy: false, active: null, result: null, status: null, storage: null, viewer: null,
-  partial: null, progress: null, session: null, openRoles: new Set(),
+  privacy: false, active: null, result: null, status: null, storage: null,
+  partial: null, requestStep: null, presentation: null, follow: null, session: null, openRoles: new Set(),
   liveStartedAt: null, liveElapsedMs: 0,
 }
 let redraw
+let updateHearing
+let writeSpeech
 let retryTimer
 let elapsedTimer
 
@@ -47,7 +51,6 @@ function usePrevious(result, action) {
   state.jury = result.juryIds
   state.example = null
   state.result = action ? null : result
-  state.viewer = null
   state.openRoles.clear()
 }
 
@@ -125,7 +128,7 @@ function statusText({ key, source }) {
     ORIGIN_DENIED: words('Запит із цієї адреси відхилено.', 'The request from this address was denied.'),
     REGION_DENIED: words('Режим Live недоступний у цьому регіоні.', 'Live mode is unavailable in this region.'),
     INPUT_TOO_LARGE: words('Розмір запиту перевищує межу. Скоротіть текст.', 'The request is too large. Shorten the text.'),
-    QUOTA_EXCEEDED: words('Вичерпано ліміт запитів. Можна відкрити готовий приклад.', 'The request limit was reached. You can open a prepared example.'),
+    QUOTA_EXCEEDED: words('Вичерпано ліміт запитів.', 'The request limit was reached.'),
     RATE_LIMIT: words('Перевищено поточний ліміт. Дочекайтеся дозволеного повтору.', 'The current limit was reached. Wait until retry is available.'),
     TIMEOUT: words('Цей етап перевищив час очікування.', 'This step timed out.'),
     NETWORK_ERROR: words('З’єднання перервано на цьому етапі.', 'The connection was interrupted during this step.'),
@@ -152,7 +155,11 @@ function clearLiveState() {
   clearInterval(elapsedTimer)
   state.session = null
   state.partial = null
-  state.progress = null
+  state.requestStep = null
+  state.presentation?.dispose()
+  state.presentation = null
+  state.follow?.abort()
+  state.follow = null
   state.liveStartedAt = null
   state.liveElapsedMs = 0
 }
@@ -160,7 +167,6 @@ function clearLiveState() {
 function discardLive() {
   clearLiveState()
   state.status = null
-  state.viewer = null
   state.openRoles.clear()
   redraw({ focus: 'case-text' })
 }
@@ -193,7 +199,25 @@ function begin(source) {
   state.active = controller
   if (source === 'live') state.liveStartedAt = performance.now()
   state.status = { key: 'running', source }
-  state.viewer = null
+  if (!state.follow) {
+    const tracker = new AbortController()
+    state.follow = tracker
+    for (const event of ['wheel', 'touchmove', 'pointerdown', 'keydown']) {
+      window.addEventListener(event, () => tracker.abort(), { passive: true, signal: tracker.signal })
+    }
+  }
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  state.presentation ??= createHearingPresentation({
+    reducedMotion: () => motion.matches,
+    onText: (roleId, text) => writeSpeech?.(roleId, text),
+    onChange: () => {
+      if (state.result && state.presentation.shown.has('judge')) {
+        state.status = { key: 'complete', source: state.result.source }
+        state.follow?.abort()
+        if (!state.active) redraw()
+      } else updateHearing?.()
+    },
+  })
   redraw({ focus: 'trial-status' })
   return controller
 }
@@ -211,15 +235,17 @@ function finish(result, { payload, exampleId, parentCaseId }) {
   state.storage = saveCase(complete, count => window.confirm(words(
     `Сховище заповнене. Видалити ${count} найстаріших справ, щоб зберегти цю?`,
     `History is full. Remove ${count} oldest cases to save this one?`)))
-  state.status = { key: 'complete' }
   if (state.storage === 'ok') history.replaceState(null, '', `/courtroom.html?${new URLSearchParams({ case: complete.id })}`)
+  state.presentation.receive(complete)
 }
 
 function end(controller) {
   if (state.active !== controller) return
   stopLiveClock()
   state.active = null
-  redraw({ focus: state.result ? 'verdict' : 'trial-status' })
+  state.requestStep = null
+  if (!state.result) state.presentation.flush()
+  redraw()
 }
 
 async function runLive(session) {
@@ -230,23 +256,26 @@ async function runLive(session) {
     const result = await session.trial.run({
       signal: controller.signal,
       code: session.code,
-      onStage: progress => {
+      onStage: ({ step }) => {
         if (state.active !== controller) return
-        state.progress = progress
-        redraw({ focus: document.activeElement?.id })
+        state.requestStep = step
+        updateHearing?.()
       },
       onPartial: partial => {
-        if (state.active === controller) state.partial = partial
+        if (state.active !== controller) return
+        state.requestStep = null
+        state.partial = partial
+        state.presentation.receive(partial)
       },
     })
     if (state.active !== controller) return
-    state.progress = { ...state.progress, completed: state.progress.total }
+    state.requestStep = null
     state.session = null
     state.partial = null
     finish(result, session)
   } catch (error) {
     if (state.active !== controller) return
-    state.status = { key: error.code ?? 'REQUEST_FAILED' }
+    state.status = { key: error.code ?? 'REQUEST_FAILED', source: 'live' }
     if (session.trial.retry) armRetryClock(session)
     else state.session = null
   } finally {
@@ -255,7 +284,8 @@ async function runLive(session) {
 }
 
 async function run(source) {
-  if (state.active || (source === 'demo' && !canUseDemo()) || (source === 'live' && state.session?.trial.retry)) return
+  if (state.active || state.presentation?.speaker || (source === 'demo' && !canUseDemo())
+    || (source === 'live' && state.session?.trial.retry)) return
   const checked = validateTrialInput({
     text: state.text, category: caseCategory(), mode: state.mode, locale: language(), juryIds: state.jury,
     parentContext: state.action === 'appeal' && state.prior?.verdict?.summary
@@ -313,20 +343,29 @@ function cancel() {
   stopLiveClock()
   state.active = null
   state.session = null
-  state.status = { key: 'canceled' }
+  state.requestStep = null
+  state.status = { key: 'canceled', source: state.status.source }
   controller.abort()
+  state.presentation.flush()
   redraw({ focus: 'trial-status' })
 }
 
 export function render(main, data) {
   clearInterval(elapsedTimer)
+  updateHearing = null
+  writeSpeech = null
   redraw = ({ focus } = {}) => {
     const setupOpen = main.querySelector('.court-edit')?.open
+    const active = document.activeElement
+    if (!focus && main.contains(active)) {
+      focus = active.id
+      if (state.status?.key === 'complete' && ['trial-status', 'trial-skip-animation'].includes(focus)) focus = 'verdict'
+    }
     main.replaceChildren()
     render(main, data)
     const setup = main.querySelector('.court-edit')
     if (setup && setupOpen) setup.open = true
-    if (focus) document.getElementById(focus)?.focus()
+    if (focus) document.getElementById(focus)?.focus({ preventScroll: focus !== 'case-text' })
   }
   if (!state.initialized) initialize(data)
   if (!state.active && state.example && state.exampleLocale !== language()
@@ -336,9 +375,11 @@ export function render(main, data) {
   }
 
   const busy = Boolean(state.active)
-  const duringHearing = !state.result && (busy || Boolean(state.partial))
+  const presenting = Boolean(state.presentation?.speaker)
+  const showVerdict = Boolean(state.result && (!state.presentation || state.presentation.shown.has('judge')))
+  const showHearing = busy || Boolean(state.result || state.partial)
   const retry = !busy && state.session?.trial.retry
-  const locked = busy || Boolean(retry)
+  const locked = busy || presenting || Boolean(retry)
   const retryDelay = retry ? retry.availableAt - Date.now() : 0
   const status = state.status
     ? notice(statusText(state.status), statusTone(state.status.key), {
@@ -346,7 +387,7 @@ export function render(main, data) {
       id: 'trial-status', 'data-testid': 'trial-status', role: 'status', tabindex: '-1',
     })
     : notice('', null, { id: 'trial-status', 'data-testid': 'trial-status', role: 'status', tabindex: '-1' })
-  if (!state.result && !busy && state.progress) {
+  if (!state.result && !busy && state.status?.source === 'live') {
     status.append(' ', el('a', { href: '#trial-examples', class: 'underline' }, words('До готових прикладів', 'Browse prepared examples')))
   }
   const retryControls = retry ? el('div', { class: 'trial-recovery stack' },
@@ -380,7 +421,6 @@ export function render(main, data) {
   const categoryInfo = el('p', { class: 'meta', id: 'trial-category-info' })
   category.setAttribute('aria-describedby', categoryInfo.id)
   const jury = el('div', { class: 'jury-picker' })
-  const stage = el('div')
   const demoHint = el('p', { class: 'meta' })
   const examplePanel = el('div')
   const juryLabel = el('span', { class: 'text-label-sm muted' })
@@ -402,30 +442,17 @@ export function render(main, data) {
     },
   })
 
-  function drawStage() {
-    if (!duringHearing) return
-    stage.replaceChildren(hearingRoles(data, {
-      jury: state.jury, viewer: state.viewer, activeRole: busy ? state.progress?.step : null,
-      speeches: state.partial?.speeches ?? [], running: busy,
-    }))
-  }
-
-  function viewSpeech(role, open) {
-    if (open) state.openRoles.add(role)
-    else state.openRoles.delete(role)
-    state.viewer = state.openRoles.has(state.viewer) ? state.viewer : null
-    if (open) state.viewer = role
-    drawStage()
-  }
-
-  function showProgress(cancelButton) {
-    const { step, completed, total } = state.progress ?? { step: 'quick', completed: 0, total: 1 }
-    const steps = total === 1
-      ? [words('ВВЕДЕННЯ', 'INPUT'), words('СЛУХАННЯ', 'HEARING'), words('ВЕРДИКТ', 'VERDICT')]
-      : [words('ВВЕДЕННЯ', 'INPUT'), words('ПЕРЕХРЕСНИЙ РОЗГЛЯД', 'CROSS-EXAMINATION'),
-        words('ГОЛОСУВАННЯ', 'JURY VOTE'), words('ВЕРДИКТ', 'VERDICT')]
-    const active = ({ jury: 2, judge: 3 })[step] ?? 1
-    const countLabel = words(`Завершено етапів: ${completed} з ${total}`, `Steps completed: ${completed} of ${total}`)
+  function hearingProgress(jurors, source) {
+    const steps = [
+      ['prosecutor', words('Прокурор', 'Prosecutor'), ['prosecutor']],
+      ['defense', words('Адвокат', 'Defense'), ['defense']],
+      ['jury', words('Колегія', 'Jury'), jurors],
+      ['judge', words('Вердикт', 'Verdict'), ['judge']],
+    ]
+    const stepItems = steps.map(([, label], index) => el('li', { class: 'text-label-sm' },
+      el('span', { class: 'step-index', 'aria-hidden': 'true' }, index + 1), label))
+    const phase = el('p', { class: 'hearing-phase', role: 'status', 'data-testid': 'trial-current-stage' })
+    const progress = el('progress', { class: 'sr-only', max: steps.length })
     const elapsed = el('span', { class: 'text-label-sm tabular-nums', 'data-testid': 'trial-elapsed' })
     function updateElapsed() {
       const totalMs = state.liveElapsedMs + (state.liveStartedAt === null ? 0 : performance.now() - state.liveStartedAt)
@@ -435,34 +462,71 @@ export function render(main, data) {
     }
     updateElapsed()
     if (state.liveStartedAt !== null) elapsedTimer = setInterval(updateElapsed, 1000)
-    return el('section', { class: 'card hearing-progress', 'data-testid': 'trial-progress', 'data-step': step },
-      el('ol', { class: 'step-list', 'aria-label': words('Порядок етапів', 'Step order') },
-        steps.map((label, index) => el('li', {
-          class: 'text-label-sm', 'aria-current': index === active ? 'step' : null,
-          'data-done': index < active ? 'true' : null,
-        }, `0${index + 1}. ${label}`, index < active ? ' ✓' : index === active && busy ? ' ●' : ''))),
-      el('div', { class: 'hearing-progress-controls' }, state.progress ? elapsed : null, cancelButton),
-      el('progress', { class: 'sr-only', max: total, value: completed, 'aria-label': countLabel }))
+    const skip = button(words('Пропустити анімацію', 'Skip animation'), {
+      class: 'hearing-skip', id: 'trial-skip-animation', 'data-testid': 'trial-skip-animation',
+      onclick: () => state.presentation.skip(),
+    })
+    const cancelButton = busy ? button(words('Скасувати', 'Cancel'), {
+      class: 'court-cancel', id: 'trial-cancel', 'data-testid': 'trial-cancel', onclick: cancel,
+    }) : null
+    const element = el('section', { class: 'card hearing-progress', 'data-testid': 'trial-progress' },
+      el('ol', { class: 'step-list', 'aria-label': words('Порядок етапів', 'Step order') }, stepItems),
+      el('div', { class: 'hearing-progress-row' }, phase,
+        el('div', { class: 'hearing-progress-controls' }, source === 'live' ? elapsed : null, skip, cancelButton)), progress)
+
+    return {
+      element,
+      update() {
+        const presentation = state.presentation
+        const speaker = presentation?.speaker
+        const done = steps.map(([, , ids]) => ids.every(id => presentation ? presentation.shown.has(id) : Boolean(state.result)))
+        const shownStage = speaker ? steps.find(([, , ids]) => ids.includes(speaker))?.[0] : null
+        const requestStage = steps.find(([key]) => key === state.requestStep)
+        const current = shownStage ?? requestStage?.[0] ?? steps[done.indexOf(false)]?.[0]
+        element.dataset.step = current ?? 'complete'
+        for (const [index, item] of stepItems.entries()) {
+          if (steps[index][0] === current) item.setAttribute('aria-current', 'step')
+          else item.removeAttribute('aria-current')
+          if (done[index]) item.dataset.done = 'true'
+          else delete item.dataset.done
+        }
+        progress.value = done.filter(Boolean).length
+        progress.setAttribute('aria-label', words(`Представлено етапів ${progress.value} з ${steps.length}`,
+          `Presented stages ${progress.value} of ${steps.length}`))
+        const name = localize(getRole(data, speaker)?.label)
+        const playing = speaker ? words(`Представляємо отриманий виступ · ${name}`, `Presenting received text · ${name}`) : ''
+        const generation = state.requestStep === 'quick' ? words('Gemini генерує повну відповідь', 'Gemini is generating the full hearing')
+          : requestStage ? words(`Gemini готує відповідь · ${requestStage[1]}`, `Gemini is generating · ${requestStage[1]}`) : ''
+        const pending = playing || generation ? [playing, generation].filter(Boolean).join(' · ')
+          : state.active && source === 'demo' ? words('Завантажуємо готове демо', 'Loading the prepared demo')
+            : state.status?.key === 'complete' || showVerdict ? words('Слухання завершено', 'Hearing complete') : ''
+        if (phase.textContent !== pending) phase.textContent = pending
+        const showSkip = Boolean(presentation && !presentation.instant && (speaker || state.active) && !done.every(Boolean))
+        if (!showSkip && document.activeElement === skip) {
+          document.getElementById('trial-status')?.focus({ preventScroll: true })
+        }
+        skip.hidden = !showSkip
+      },
+    }
   }
 
   function drawExamples() {
     examplePanel.replaceChildren(exampleCards(data, { chips: true,
       selected: state.example?.id,
       onSelect: example => {
-        if (busy) return
+        if (busy || presenting) return
         useExample(example)
         state.prior = null
         state.action = null
         state.status = null
         state.result = null
         state.storage = null
-        state.viewer = null
         clearLiveState()
         state.openRoles.clear()
         redraw({ focus: 'case-text' })
       },
     }))
-    if (busy) examplePanel.querySelectorAll('button').forEach(node => { node.disabled = true })
+    if (busy || presenting) examplePanel.querySelectorAll('button').forEach(node => { node.disabled = true })
   }
 
   function drawJury() {
@@ -501,13 +565,12 @@ export function render(main, data) {
         '4 jurors · 4 calls. Jury opinions are generated in one request and may be correlated.')
     categoryInfo.textContent = state.category === 'auto'
       ? `${words('Визначено', 'Detected')}: ${localize(getCategory(data, caseCategory())?.label)}` : ''
-    demo.disabled = busy || !canUseDemo()
+    demo.disabled = busy || presenting || !canUseDemo()
     const valid = canUseDemo()
     demoHint.textContent = valid
       ? words('Демо відтворює підготовлений результат обраного прикладу.', 'The demo plays the prepared result of the selected example.')
       : words('Для демо виберіть готовий приклад і залиште його текст та автосклад.', 'To run a demo, choose a prepared example and keep its text and suggested jury.')
     resetJury.hidden = !state.manual
-    drawStage()
   }
 
   textarea.addEventListener('input', () => {
@@ -595,28 +658,43 @@ export function render(main, data) {
   drawExamples()
   drawJury()
   update()
-  const cancelButton = busy ? button(words('Скасувати', 'Cancel'), {
-    class: 'court-cancel', 'data-testid': 'trial-cancel', onclick: cancel,
-  }) : null
-  const transcriptPanel = duringHearing ? el('aside', { class: 'card hearing-transcript' },
-    state.partial ? renderTranscript(state.partial, data, { onView: viewSpeech, openRoles: state.openRoles })
-      : el('div', { class: 'stack', role: 'status' },
-        el('h2', { class: 'text-title-md' }, words('Стенограма', 'Transcript')),
-        el('p', {}, words('Очікуємо перший виступ.', 'Waiting for the first statement.')),
-        el('div', { class: 'loading-lines', 'aria-hidden': 'true' }, el('span'), el('span'), el('span')))) : null
-  const source = state.result?.source ?? state.status?.source
+  const received = state.result ?? state.partial
+  const source = received?.source ?? state.status?.source
   main.append(el('div', { class: 'court-heading' },
     el('h1', { class: 'text-title-md' }, words('Зала суду', 'Courtroom')),
     el('div', { class: 'actions' },
       source ? badge(source === 'demo' ? words('ДЕМО-РЕЖИМ', 'DEMO MODE') : 'LIVE', source === 'demo' ? 'warning' : null) : null,
-      state.result ? el('span', { class: 'text-label-sm breakable' }, words(`Справа #${state.result.id}`, `Case #${state.result.id}`)) : null)),
+      showHearing ? badge(modeLabel(received?.mode ?? state.mode)) : null,
+      received ? el('span', { class: 'text-label-sm breakable hearing-case-id' },
+        words(`Справа #${received.id}`, `Case #${received.id}`)) : null)),
   status)
   if (retryControls) main.append(retryControls)
-  if (duringHearing) main.append(showProgress(cancelButton), el('div', { class: 'court-layout is-hearing' }, stage, transcriptPanel))
-  if (state.result) {
+  if (showHearing) {
+    const jurors = received?.juryIds ?? state.jury
+    const hearing = renderHearing(data, jurors, state.openRoles)
+    const progress = hearingProgress(jurors, source)
+    let previousSpeaker
+    updateHearing = () => {
+      hearing.update(state.result ?? state.partial, state.presentation, state.requestStep)
+      progress.update()
+      const speaker = hearing.element.querySelector('[data-active]')
+      if (speaker && speaker !== previousSpeaker) {
+        if (previousSpeaker && state.follow && !state.follow.signal.aborted && !state.presentation.instant) {
+          const { top, bottom } = previousSpeaker.getBoundingClientRect()
+          if (top < window.innerHeight && bottom > 0 && speaker.getBoundingClientRect().top >= window.innerHeight - 40) {
+            speaker.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }
+        }
+        previousSpeaker = speaker
+      }
+    }
+    writeSpeech = hearing.write
+    main.append(progress.element, hearing.element)
+    updateHearing()
+  }
+  if (showVerdict) {
     main.append(renderResult(state.result, data, {
       storage: state.storage,
-      onView: viewSpeech, openRoles: state.openRoles,
       appeal: () => {
         usePrevious(state.result, 'appeal')
         state.status = null
@@ -625,11 +703,11 @@ export function render(main, data) {
       },
     }))
   }
-  if (!duringHearing && !state.result) main.append(setupPanel)
-  if (state.result || (!busy && state.partial && !retry)) main.append(el('details', { class: 'court-edit' },
-    el('summary', { class: 'text-label-lg', 'data-testid': state.result ? null : 'trial-new' },
+  if (!showHearing) main.append(setupPanel)
+  if (showVerdict || (!busy && state.partial && !retry)) main.append(el('details', { class: 'court-edit' },
+    el('summary', { class: 'text-label-lg', 'data-testid': showVerdict ? null : 'trial-new' },
       words('Підготувати нове слухання', 'Set up another hearing')), setupPanel))
-  if (!busy) main.append(el('section', { class: 'trial-examples', id: 'trial-examples' },
+  if (!busy && !presenting) main.append(el('section', { class: 'trial-examples', id: 'trial-examples' },
     el('h2', { class: 'text-title-md' }, words('Готові приклади', 'Prepared examples')), examplePanel))
   main.append(el('p', { class: 'meta' }, words('Пошук у вебі вимкнено. Зовнішні твердження без доказів позначаються неперевіреними.',
     'Web search is disabled. External claims without evidence are marked unverified.')))

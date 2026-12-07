@@ -33,19 +33,26 @@ const judgment = [
   'Use a decisionReason under 390 characters to explain the evidence and uncertainty. In scoreReducingFactors, identify one to five concrete omissions, risks or assumptions that lowered the scores, or an empty list only if every criterion scores 100. Leave the final label and numeric average to the server. Scores are heuristic evaluations, not probabilities. Votes inform the analysis but do not control the decision.',
 ].join(' ')
 
+const languageName = locale => locale === 'uk' ? 'Ukrainian' : 'English'
+
+function languageInstruction(input) {
+  return `Write all generated narrative text in ${languageName(input.locale)} (${input.locale}), including speeches, objections, jury opinions and verdict. Follow this language even if the proposal or previous statements use another one. Preserve proper names and any quoted original wording. Keep JSON keys, IDs and enum values exactly as specified.`
+}
+
 function commonInput(input) {
   return {
-    language: input.locale === 'uk' ? 'Ukrainian' : 'English',
+    locale: input.locale,
+    language: languageName(input.locale),
     category: input.category,
     proposal: input.text,
     previousVerdict: input.parentContext,
   }
 }
 
-export function quickPrompt(input, roleIds, criteria) {
+export function quickPrompt(input, roles, criteria) {
   return {
-    instruction: `${base} ${idRules} Simulate the prosecutor, defense and three selected jurors in one response. The prosecutor produces no objections; the defense may object to prosecutor arguments; jurors may object only to arguments by those two sides. Then present the judge’s synthesis. ${judgment}`,
-    data: { ...commonInput(input), roles: roleIds.map(id => ({ id, mandate: roleInstructions[id] })), criteria },
+    instruction: `${base} ${languageInstruction(input)} ${idRules} Simulate the prosecutor, defense and three selected jurors in one response. For prosecutor and defense, write exactly one argument per listed argumentIds entry, in that order. The server assigns those IDs, so omit IDs on the argument objects. For each role, copy every targetArgumentId exactly from that role’s targetArgumentIds. Use an empty objections array when the list is empty or no target applies. Then present the judge’s synthesis. ${judgment}`,
+    data: { ...commonInput(input), roles: roles.map(role => ({ ...role, mandate: roleInstructions[role.id] })), criteria },
   }
 }
 
@@ -54,21 +61,21 @@ export function rolePrompt(input, roleId, speeches, targetArgumentIds) {
     ? 'Set objections to [].'
     : 'Give 0–2 formal objections. Copy each targetArgumentId exactly from targetArgumentIds in the input. If needed, address other points in arguments without adding objections. Use [] when no target applies.'
   return {
-    instruction: `${base} ${idRules} Generate only the statement for ${roleId}. ${roleInstructions[roleId]} ${objections}`,
+    instruction: `${base} ${languageInstruction(input)} ${idRules} Generate only the statement for ${roleId}. ${roleInstructions[roleId]} ${objections}`,
     data: { ...commonInput(input), speeches, targetArgumentIds },
   }
 }
 
 export function juryPrompt(input, jurors, speeches, targetArgumentIds) {
   return {
-    instruction: `${base} ${idRules} Generate one opinion for every supplied juror ID, exactly one per ID. Use the role mandates to give four distinct analytical viewpoints. All jurors consider the same original proposal and two validated statements. Each juror may give 0–2 objections. Copy each targetArgumentId exactly from targetArgumentIds in the input. This is one grouped generation, not independent deliberation.`,
+    instruction: `${base} ${languageInstruction(input)} ${idRules} Generate one opinion for every supplied juror ID, exactly one per ID. Use the role mandates to give four distinct analytical viewpoints. All jurors consider the same original proposal and two validated statements. Each juror may give 0–2 objections. Copy each targetArgumentId exactly from targetArgumentIds in the input. This is one grouped generation, not independent deliberation.`,
     data: { ...commonInput(input), roles: jurors.map(id => ({ id, mandate: roleInstructions[id] })), speeches, targetArgumentIds },
   }
 }
 
 export function judgePrompt(input, criteria, speeches) {
   return {
-    instruction: `${base} ${judgment}`,
+    instruction: `${base} ${languageInstruction(input)} ${judgment}`,
     data: { ...commonInput(input), criteria, speeches },
   }
 }
