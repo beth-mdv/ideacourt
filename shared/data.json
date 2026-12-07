@@ -1,0 +1,50 @@
+{
+  "roles": [
+    {"id":"judge","label":{"uk":"Суддя","en":"Judge"},"description":{"uk":"Зводить аргументи й пояснює рішення.","en":"Weighs the arguments and explains the verdict."}},
+    {"id":"prosecutor","label":{"uk":"Прокурор","en":"Prosecutor"},"description":{"uk":"Шукає суттєві вади та ризики.","en":"Looks for serious flaws and risks."}},
+    {"id":"defense","label":{"uk":"Адвокат","en":"Defense"},"description":{"uk":"Захищає ідею й відповідає на заперечення.","en":"Defends the idea and answers objections."}},
+    {"id":"critic","label":{"uk":"Критик","en":"Critic"},"description":{"uk":"Перевіряє логіку і приховані припущення.","en":"Checks logic and hidden assumptions."}},
+    {"id":"competitor","label":{"uk":"Конкурент","en":"Competitor"},"description":{"uk":"Порівнює альтернативи й відмінності.","en":"Compares alternatives and differentiation."}},
+    {"id":"investor","label":{"uk":"Інвестор","en":"Investor"},"description":{"uk":"Оцінює ресурси та економічні припущення.","en":"Assesses resources and economic assumptions."}},
+    {"id":"user","label":{"uk":"Користувач","en":"User representative"},"description":{"uk":"Оцінює потребу й бар’єри для користувача.","en":"Assesses user needs and adoption barriers."}},
+    {"id":"technical","label":{"uk":"Технічний експерт","en":"Technical expert"},"description":{"uk":"Аналізує здійсненність і технічні залежності.","en":"Analyses feasibility and technical dependencies."}},
+    {"id":"factchecker","label":{"uk":"Фактчекер","en":"Fact-checker"},"description":{"uk":"Визначає, що потребує перевірки та доказів.","en":"Identifies claims that need evidence and verification."}},
+    {"id":"visionary","label":{"uk":"Візіонер","en":"Visionary"},"description":{"uk":"Досліджує потенціал і наслідки.","en":"Explores potential and downstream effects."}},
+    {"id":"realist","label":{"uk":"Реаліст","en":"Realist"},"description":{"uk":"Перевіряє обмеження й пропонує перші кроки.","en":"Checks constraints and suggests next steps."}},
+    {"id":"psychologist","label":{"uk":"Психолог","en":"Behavioral perspective"},"description":{"uk":"Розглядає мотивацію й поведінкові припущення.","en":"Considers motivation and behavioral assumptions."}}
+  ],
+  "categories": [
+    {"id":"startup","label":{"uk":"Стартап","en":"Startup"},"keywords":["startup","стартап","бізнес","revenue","ринок","монетизація"],"jury":["investor","competitor","user","realist"],"criteria":["market","feasibility","differentiation","economics"]},
+    {"id":"ai_answer","label":{"uk":"Відповідь ШІ","en":"AI answer"},"keywords":["ai answer","відповідь ші","chatbot","чатбот"],"jury":["critic","factchecker","technical","realist"],"criteria":["correctness","verifiability","completeness","relevance"]},
+    {"id":"claim","label":{"uk":"Твердження","en":"Claim"},"keywords":["гіпотеза","твердження","hypothesis","evidence"],"jury":["factchecker","critic","realist","visionary"],"criteria":["logic","evidence","testability","clarity"]},
+    {"id":"product","label":{"uk":"Продукт","en":"Product"},"keywords":["продукт","app","користувач","design","застосунок"],"jury":["user","competitor","technical","visionary"],"criteria":["usefulness","feasibility","differentiation","usability"]},
+    {"id":"technical","label":{"uk":"Технічна пропозиція","en":"Technical proposal"},"keywords":["api","database","архітектура","алгоритм","bug"],"jury":["technical","critic","realist","factchecker"],"criteria":["correctness","feasibility","maintainability","risk"]},
+    {"id":"general","label":{"uk":"Загальна ідея","en":"General idea"},"keywords":[],"jury":["critic","realist","visionary","psychologist"],"criteria":["clarity","value","feasibility","evidence"]}
+  ],
+  "criteria": {
+    "market":{"uk":"Потреба ринку","en":"Market need"},
+    "feasibility":{"uk":"Здійсненність","en":"Feasibility"},
+    "differentiation":{"uk":"Відмінність","en":"Differentiation"},
+    "economics":{"uk":"Економіка","en":"Economics"},
+    "correctness":{"uk":"Коректність","en":"Correctness"},
+    "verifiability":{"uk":"Перевірюваність","en":"Verifiability"},
+    "completeness":{"uk":"Повнота","en":"Completeness"},
+    "relevance":{"uk":"Доречність","en":"Relevance"},
+    "logic":{"uk":"Логіка","en":"Logic"},
+    "evidence":{"uk":"Докази","en":"Evidence"},
+    "testability":{"uk":"Можливість перевірки","en":"Testability"},
+    "clarity":{"uk":"Чіткість","en":"Clarity"},
+    "usefulness":{"uk":"Корисність","en":"Usefulness"},
+    "usability":{"uk":"Зручність","en":"Usability"},
+    "maintainability":{"uk":"Супровідність","en":"Maintainability"},
+    "risk":{"uk":"Управління ризиком","en":"Risk handling"},
+    "value":{"uk":"Цінність","en":"Value"}
+  },
+  "examples": [
+    {"id":"campus-repair","category":"startup","title":{"uk":"Майстерня на кампусі","en":"Campus repair desk"},"text":{"uk":"Запустити на кампусі студентську майстерню для дрібного ремонту велосипедів за фіксованою ціною. Перевірити попит за місяць без оренди приміщення.","en":"Start a student-run bicycle repair desk on campus with fixed prices. Test demand for one month without renting premises."}},
+    {"id":"ai-summary","category":"ai_answer","title":{"uk":"Конспект від ШІ","en":"AI lecture summary"},"text":{"uk":"ШІ стверджує, що автоматичний конспект лекції достатньо точний для підготовки до іспиту, хоча він не послався на першоджерело та пропустив два визначення.","en":"An AI answer claims its lecture summary is accurate enough to study for an exam, although it cites no source and omits two definitions."}},
+    {"id":"library-hours","category":"claim","title":{"uk":"Довші години бібліотеки","en":"Longer library hours"},"text":{"uk":"Твердження: пізніше закриття бібліотеки покращить успішність студентів. Наразі є лише опитування про бажаний графік роботи.","en":"Claim: keeping the library open later will improve student grades. The only evidence so far is a survey about preferred opening hours."}},
+    {"id":"campus-map","category":"product","title":{"uk":"Доступна мапа кампусу","en":"Accessible campus map"},"text":{"uk":"Створити застосунок з мапою кампусу, де студент може знайти безбар’єрний маршрут, а перешкоди оновлює спільнота.","en":"Build a campus map app where students find step-free routes and the community updates information about barriers."}},
+    {"id":"offline-notes","category":"technical","title":{"uk":"Офлайн-зошит","en":"Offline notebook"},"text":{"uk":"Пропоную зберігати короткі локальні нотатки в браузері без бази даних і дозволити експорт JSON. Потрібно оцінити надійність відновлення.","en":"Store short notes locally in the browser without a database and allow JSON export. Assess how reliably users can recover their notes."}}
+  ]
+}

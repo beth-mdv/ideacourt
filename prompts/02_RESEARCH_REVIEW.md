@@ -1,0 +1,3 @@
+# 02 RESEARCH REVIEW
+
+Act as an independent product and requirements reviewer. Read docs/01_REQUIREMENTS.md, docs/02_RESEARCH.md, docs/03_PRODUCT.md and the original university requirements. Check each university criterion against the proposed product. Identify missing requirements, contradictions, excessive scope and unsupported claims. Verify public descriptions of analogs using actual sources if available; distinguish website claims from hands-on tests. Review bilingual UX, evaluation bias, free API constraints and the risk of pretending multiple roles are independent models. Return a prioritized P0/P1/P2 report, source URLs, proposed minimal corrections and questions that truly need owner approval. Do not write code or invent evidence. No paid tools.

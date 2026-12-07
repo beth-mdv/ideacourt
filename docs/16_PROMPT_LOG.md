@@ -1,0 +1,40 @@
+# Prompt passport / журнал взаємодії з ШІ
+Status: initial, not a fictional execution history. 07.12.2026 — ChatGPT: user approved 38 product choices and requested complete specification, separate Markdown, agent instructions and archive. Result: this package. User decisions preserved; proposed architecture/scoring/access limits marked for approval. Independent verification and implementation pending.
+
+Record significant real prompts only, include exact prompt or file reference, actual result and changes. Do not invent prompts/defects/test outcomes.
+| Date | Tool/model (actual) | Task/prompt ref | Result | Defect/limitation | Human verification/correction | Evidence/commit |
+|---|---|---|---|---|---|---|
+| 2026-12-07 | ChatGPT | 38 approved answers + spec request | initial specification | API and approval pending | pending architecture/design review | this package |
+| 2026-12-07 | Codex | Запит власниці в чаті про рев’ю IdeaCourt та `prompts/01_TECH_LEAD.md` | Перевірено пакет, відтрасовано критерії, запропоновано архітектуру й записи рішень | Перевірка акаунтів, квот, форми, Vercel і робочої збірки попереду | Gate A очікує рішення власниці | `IdeaCourt_Gate_A.md` |
+| 2026-12-07 | Субагент Codex, `product_trace` | Запит у додатку нижче | Виявлено розбіжності у погодженні теми, сценаріях demo/апеляції, порядку A/B/C та доказах приймання | Огляд документів, без тестів | Tech Lead звірив висновки з оригіналом вимог та критеріями | `IdeaCourt_Gate_A.md`, розділи 2, 3, 5–7 |
+| 2026-12-07 | Субагент Codex, `live_contract` | Запит у додатку нижче | Підтверджено документовану підтримку моделі, JSON та NDJSON через Vercel; виявлено регіональні обмеження і прогалини схеми | Акаунт, квоти й live-виклики не перевірялись | Tech Lead звірив джерела і заклав відповідні перевірки приймання | `IdeaCourt_Gate_A.md`, розділи 3–4 |
+| 2026-12-07 | Codex + два спеціалізовані субагенти | Рішення власниці «Gate A approved with conditions» і робочі завдання у чаті | Реалізовано локальний MVP, frontend та backend інтегровано за спільним контрактом. Лінійні піктограми та OG створено спеціально для IdeaCourt | Live, контактна доставка, CI і хостинг потребують окремої перевірки | Після інтеграції усунено зайвий текст у залі, перенесення цифр у таблиці й дубль формулювання в демовердикті | `docs/19_MVP_IMPLEMENTATION.md`, `evidence/qa/local-verification.md` |
+| 2026-12-07 | Codex, субагенти live_server і live_client | Вкладений запит «You are the Lead Software Engineer for the existing IdeaCourt MVP. Continue working…», розділи 1–12; дочірні завдання в чаті | Оновлено MVP: JSON-кроки 1/4, підписаний контекст і квота, часткові результати, локальний live та опційний контакт | Реальних ключів і контактної квитанції немає. Ранній тест виявив зайву секунду у `Retry-After` біля Pacific midnight, виправлено | Остаточні команди і статус у доказах. Gate C очікує рішення власниці | `docs/08_API_SPEC.md`, `docs/20_LOCAL_LIVE.md`, `evidence/qa/live-verification.md` |
+| 2026-12-07 | Codex | Запит «Continue working on the existing IdeaCourt Live MVP» і `stitch_ideacourt_ai_courtroom_design.zip` | Активну копію переміщено, handoff імпортовано, звірено п’ять маршрутів у двох темах; підготовлено локальну конфігурацію та чекліст | Архів Stitch містив один Markdown. Playwright у Windows повернув `spawn EPERM`; Gemini очікує підтвердження ключа | Перевірено інтерактивно у браузері й тестами з підставними відповідями | `docs/22_STITCH_LOCAL_HANDOFF.md`, `evidence/qa/stitch-verification.md` |
+
+## Template for next entries
+- Date / agent / actual model / task:
+- Exact prompt or file + commit:
+- Actual output:
+- What was wrong or incomplete:
+- Follow-up prompt / manual change:
+- How owner verified / what remains:
+- Evidence file / commit:
+
+Include AI media prompts (portrait/brand/OG), agent orchestration prompts, design revisions, test and deployment evidence. Keep secrets and private account screenshots out of public repo. University report uses actual entries only.
+
+## Запити незалежним оглядачам Gate A
+
+`product_trace`
+
+> Independently review the extracted IdeaCourt spec for university/product requirements traceability and contradictions, especially acceptance, UX/scoring, academic evidence and gates. Read read-only workspace `work/IdeaCourt_Specification`; do not edit files, contact anyone, implement, or duplicate external stack/model research. Return concise findings with document/IDs, proposed resolution, and prioritize. Root will handle final artifact.
+
+`live_contract`
+
+> Independent read-only review focused on live orchestration, provider Gemini official model/pricing/structured output/streaming/search feasibility, API and quota/access/security contract conflicts. Files in work/IdeaCourt_Specification. Verify externally via official sources where necessary, avoid account operations or live calls; no files/implementation. Root reviews stack, delivery, university. Return concise findings with document refs and supporting official URLs, distinguish account unknowns.
+
+## Завдання реалізації
+
+- Frontend, власник файлів `src/` і п’яти HTML-входів. Ключова умова запиту: «Future Tribunal simplified dark default, user toggle light, simple inline linear SVG symbolic role icons, no names/photos». Контракт — `shared/data.json`, `shared/contracts.js` та `public/demo/<exampleId>-<locale>.json`. Результат — спільний shell, зала, вердикти, історія, контактна чернетка й словники.
+- Backend, власник `api/`, `server/`, `tests/integration/`. Ключова умова: «Implement backend live JSON-only for IdeaCourt». Спільна схема — `docs/08_API_SPEC.md` та `shared/contracts.js`. Результат — обмежений endpoint із провайдером Interactions REST, валідацією і контрольованими тестами, без викликів реального Gemini.
+- Tech Lead, графічні активи й демо. З рішення власниці «Replace character images with very simple linear illustrations / symbolic role icons» випливає використання піктограм SVG. Для OG Codex намалював на темній сітці знак терезів і чотири з’єднані лінійні вузли з назвою IdeaCourt. Photoshop, стокові матеріали та платні генерації не використовувалися. Фікстури — п’ять вигаданих двомовних прикладів із явно позначеними висновками.
