@@ -24,11 +24,16 @@ const responses = {
 }
 
 export class TrialError extends Error {
-  constructor(code, retryAfter) {
+  constructor(code, retryAfter, diagnostic) {
     super(code)
     this.code = code
     this.retryAfter = retryAfter
+    this.diagnostic = diagnostic
   }
+}
+
+export function invalidProviderOutput(reason, path, code = 'INVALID_PROVIDER_OUTPUT') {
+  return new TrialError(code, undefined, { reason, path })
 }
 
 export function isRetryable(code) {
@@ -47,7 +52,7 @@ export function jsonResponse(value, status = 200, headers = {}) {
   })
 }
 
-export function errorResponse(code, headers, retryOverride) {
+export function errorResponse(code, headers, retryOverride, diagnostic) {
   const [status, retryable] = responses[code]
-  return jsonResponse({ error: { code, messageKey: `errors.${code}`, retryable: retryOverride ?? retryable } }, status, headers)
+  return jsonResponse({ error: { code, messageKey: `errors.${code}`, retryable: retryOverride ?? retryable, diagnostic } }, status, headers)
 }

@@ -35,7 +35,7 @@ function renderChrome() {
     [['uk', 'UK', 'Українська'], ['en', 'EN', 'English']].map(([locale, code, label]) => {
       const selected = language() === locale
       return button(code, {
-        lang: locale, 'aria-pressed': String(selected), 'aria-label': label, 'data-testid': selected ? null : 'locale-toggle',
+        lang: locale, 'aria-pressed': String(selected), 'aria-label': `${code} — ${label}`, 'data-testid': selected ? null : 'locale-toggle',
         onclick: () => {
           if (selected) return
           toggleLanguage()

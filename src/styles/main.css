@@ -78,6 +78,7 @@
   --danger-ink: #93000a;
   --success: #272727;
   --success-wash: #16a34a;
+  --success-ink: #166534;
   --font-headline: "Space Grotesk", "Inter", system-ui, sans-serif;
   --font-body: "Inter", system-ui, sans-serif;
   --font-telemetry: "JetBrains Mono", "Inter", ui-monospace, monospace;
@@ -100,6 +101,7 @@
   --danger: #ffb4ab;
   --danger-wash: #93000a;
   --danger-ink: #ffdad6;
+  --success-ink: #16a34a;
 }
 
 @layer base {
@@ -226,7 +228,7 @@ textarea.input { resize: vertical; }
 .court-cancel { @apply px-sm py-xs text-label-sm; color: var(--danger); border-color: var(--danger); }
 .step-list { @apply flex flex-wrap items-center gap-lg text-muted; }
 .step-list [aria-current="step"] { color: var(--accent); }
-.step-list [data-done="true"] { color: var(--success-wash); }
+.step-list [data-done="true"] { color: var(--success-ink); }
 .hearing-roles { @apply grid gap-md; }
 .hearing-judge { @apply mx-auto flex w-full items-center gap-md; max-width: 32rem; }
 .hearing-judge .role-symbol { width: 40px; height: 40px; }

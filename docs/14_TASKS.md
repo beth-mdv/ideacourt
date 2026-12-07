@@ -2,8 +2,8 @@
 ## Поточний стан
 
 - TSK05–07 — реалізовано на наявному MVP. Збережено п’ять маршрутів та дизайн, оновлено клієнт і сервер для 1/4 JSON-викликів.
-- TSK08 — Quick пройшов на реальному Gemini. Detailed заблоковано відхиленою відповіддю на етапі адвоката та зовнішнім 503 у відновлювальному запуску. Formspree прийняв тест, підтвердження листа очікує власницю. [Докази](../evidence/qa/provider-contact-recheck-2026-12-07.md)
-- TSK09–10 — готово до незалежного локального аудиту в Antigravity. 53 тести й збірка пройшли. Запуск штатного Playwright заблоковано `spawn EPERM`. Повний Detailed, CI та Lighthouse залишаються відкритими.
+- TSK08 — реальний Quick пройшов, власниця отримала тестовий лист Formspree. Контрольний Detailed після виправлень пройшов валідацію прокурора, далі отримав тайм-аут і зовнішній 503 на Defense. [Докази виправлень](../evidence/qa/qa-remediation-2026-12-07.md)
+- TSK09 — незалежний аудит завершено. TSK10 — виправлення внесено, 81 тест, дві додаткові перевірки DOM і збірка пройшли. Поточний Playwright заблоковано `spawn EPERM`, Lighthouse очікує доступного Edge, а Detailed очікує успішного повного прогону. [Стан за знахідками](24_QA_REMEDIATION.md)
 - TSK11 — блоковано до Gate C. TSK12 — [нотатки для захисту](21_ORAL_DEFENSE.md) готові, академічний звіт з фактичними URL залежить від релізу.
 
 Time boxes are estimates, not guarantees; one primary coder, limited parallelism. Status initially TODO. Scope freeze after gates; optional search only after core. User approvals A/B/C are real, not simulated.

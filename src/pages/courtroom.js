@@ -321,8 +321,11 @@ function cancel() {
 export function render(main, data) {
   clearInterval(elapsedTimer)
   redraw = ({ focus } = {}) => {
+    const setupOpen = main.querySelector('.court-edit')?.open
     main.replaceChildren()
     render(main, data)
+    const setup = main.querySelector('.court-edit')
+    if (setup && setupOpen) setup.open = true
     if (focus) document.getElementById(focus)?.focus()
   }
   if (!state.initialized) initialize(data)
@@ -623,8 +626,9 @@ export function render(main, data) {
     }))
   }
   if (!duringHearing && !state.result) main.append(setupPanel)
-  if (state.result) main.append(el('details', { class: 'court-edit' },
-    el('summary', { class: 'text-label-lg' }, words('Підготувати нове слухання', 'Set up another hearing')), setupPanel))
+  if (state.result || (!busy && state.partial && !retry)) main.append(el('details', { class: 'court-edit' },
+    el('summary', { class: 'text-label-lg', 'data-testid': state.result ? null : 'trial-new' },
+      words('Підготувати нове слухання', 'Set up another hearing')), setupPanel))
   if (!busy) main.append(el('section', { class: 'trial-examples', id: 'trial-examples' },
     el('h2', { class: 'text-title-md' }, words('Готові приклади', 'Prepared examples')), examplePanel))
   main.append(el('p', { class: 'meta' }, words('Пошук у вебі вимкнено. Зовнішні твердження без доказів позначаються неперевіреними.',

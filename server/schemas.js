@@ -1,5 +1,5 @@
 import { charCount, CONFIDENCE, evaluateVerdict, VOTES } from '../shared/contracts.js'
-import { TrialError } from './errors.js'
+import { invalidProviderOutput } from './errors.js'
 
 const object = properties => ({
   type: 'object',
@@ -16,20 +16,22 @@ const argument = object({
   reason: string(800),
   evidenceStatus: choice(['unverified', 'assumption', 'inference', 'supported', 'contradicted']),
 })
-const objection = object({ targetArgumentId: string(48), reason: string(500) })
 const noteList = list(string(500), 1, 5)
 
-export function speechSchema(roleId) {
+export function speechSchema(roleId, targetArgumentIds) {
+  const knownTargets = targetArgumentIds?.length
+  const objection = object({ targetArgumentId: knownTargets ? choice(targetArgumentIds) : string(48), reason: string(500) })
+  const maxObjections = roleId === 'prosecutor' || knownTargets === 0 ? 0 : 2
   const properties = {
     summary: string(500),
     arguments: list(argument, 2, 4),
-    objections: list(objection, 0, roleId === 'prosecutor' ? 0 : 2),
+    objections: list(objection, 0, maxObjections),
   }
   if (roleId !== 'prosecutor' && roleId !== 'defense') properties.vote = choice(VOTES)
   return object(properties)
 }
 
-export function verdictSchema(criteria) {
+export function verdictSchema(criteria, objectionIds) {
   return object({
     summary: string(500),
     criteria: list(object({
@@ -47,9 +49,9 @@ export function verdictSchema(criteria) {
     assumptions: list(string(500), 0, 5),
     improvedIdea: string(2000),
     objectionResolutions: list(object({
-      objectionId: string(48),
+      objectionId: objectionIds?.length ? choice(objectionIds) : string(48),
       resolution: string(500),
-    }), 0, 10),
+    }), objectionIds?.length ?? 0, objectionIds?.length ?? 10),
   })
 }
 
@@ -60,38 +62,54 @@ export function quickSchema(roles, criteria) {
   })
 }
 
-export function jurySchema(roles) {
-  return object(Object.fromEntries(roles.map(role => [role, speechSchema(role)])))
+export function jurySchema(roles, targetArgumentIds) {
+  return object(Object.fromEntries(roles.map(role => [role, speechSchema(role, targetArgumentIds)])))
 }
 
-export function validateOutput(value, schema) {
-  if (!fitsSchema(value, schema)) throw new TrialError('INVALID_PROVIDER_OUTPUT')
-}
-
-function fitsSchema(value, schema) {
+export function validateOutput(value, schema, path = '$') {
   switch (schema.type) {
     case 'object':
-      return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
-        && Object.keys(value).length === schema.required.length
-        && schema.required.every(key => Object.hasOwn(value, key) && fitsSchema(value[key], schema.properties[key]))
+      if (!value || typeof value !== 'object' || Array.isArray(value)) throw invalidProviderOutput('INVALID_FIELD_TYPE', path)
+      for (const key of schema.required) {
+        const field = `${path}.${key}`
+        if (!Object.hasOwn(value, key)) throw invalidProviderOutput('MISSING_REQUIRED_FIELD', field)
+        validateOutput(value[key], schema.properties[key], field)
+      }
+      if (Object.keys(value).length !== schema.required.length) throw invalidProviderOutput('SCHEMA_VALIDATION_FAILED', path)
+      return
     case 'array':
-      return Array.isArray(value) && value.length >= schema.minItems && value.length <= schema.maxItems
-        && value.every(item => fitsSchema(item, schema.items))
+      if (!Array.isArray(value)) throw invalidProviderOutput('INVALID_FIELD_TYPE', path)
+      if (value.length > schema.maxItems) throw invalidProviderOutput('ARRAY_TOO_LONG', path)
+      if (value.length < schema.minItems) throw invalidProviderOutput('ARRAY_TOO_SHORT', path)
+      value.forEach((item, index) => validateOutput(item, schema.items, `${path}[${index}]`))
+      return
     case 'integer':
-      return Number.isInteger(value) && value >= schema.minimum && value <= schema.maximum
+      if (!Number.isInteger(value)) throw invalidProviderOutput('INVALID_FIELD_TYPE', path)
+      if (value < schema.minimum || value > schema.maximum) throw invalidProviderOutput('SCHEMA_VALIDATION_FAILED', path)
+      return
     case 'string':
-      if (typeof value !== 'string' || !value.trim()) return false
-      if (schema.enum) return schema.enum.includes(value)
-      return charCount(value) <= schema.maxLength && !/<\/?[a-z][^>]*>|\b(?:https?:\/\/|www\.)/i.test(value)
+      if (typeof value !== 'string') throw invalidProviderOutput('INVALID_FIELD_TYPE', path)
+      if (schema.enum) {
+        if (!schema.enum.includes(value)) {
+          const reference = path.endsWith('.targetArgumentId') || path.endsWith('.objectionId')
+          throw invalidProviderOutput(reference ? 'INVALID_ARGUMENT_REFERENCE' : 'SCHEMA_VALIDATION_FAILED', path)
+        }
+        return
+      }
+      if (charCount(value) > schema.maxLength) throw invalidProviderOutput('STRING_TOO_LONG', path)
+      if (!value.trim() || /<\/?[a-z][^>]*>|\b(?:https?:\/\/|www\.)/i.test(value)) {
+        throw invalidProviderOutput('SCHEMA_VALIDATION_FAILED', path)
+      }
+      return
     default:
-      return false
+      throw invalidProviderOutput('SCHEMA_VALIDATION_FAILED', path)
   }
 }
 
-export function makeSpeech(roleId, draft, context) {
+export function makeSpeech(roleId, draft, context, path = '$') {
   const argumentIds = new Set(context.flatMap(item => item.arguments.map(argument => argument.id)))
   const objections = draft.objections.map(({ targetArgumentId, reason }, index) => {
-    if (!argumentIds.has(targetArgumentId)) throw new TrialError('INVALID_PROVIDER_OUTPUT')
+    if (!argumentIds.has(targetArgumentId)) throw invalidProviderOutput('INVALID_ARGUMENT_REFERENCE', `${path}.objections[${index}].targetArgumentId`)
     return { id: `${roleId}:obj:${index + 1}`, targetArgumentId, reason }
   })
   const args = draft.arguments.map(({ claim, reason, evidenceStatus }, index) => ({
@@ -106,22 +124,24 @@ export function makeSpeech(roleId, draft, context) {
   return speech
 }
 
-export function makeVerdict(draft, criterionIds, speeches, locale) {
+export function makeVerdict(draft, criterionIds, speeches, locale, path = '$') {
   const indexes = new Map(draft.criteria.map(item => [item.id, item]))
-  if (!criterionIds.every(id => indexes.has(id))) throw new TrialError('INVALID_PROVIDER_OUTPUT')
+  if (!criterionIds.every(id => indexes.has(id))) throw invalidProviderOutput('SCHEMA_VALIDATION_FAILED', `${path}.criteria`)
   const criteria = criterionIds.map(id => indexes.get(id))
   if (criteria.some(item => item.score < 100) && !draft.scoreReducingFactors.length) {
-    throw new TrialError('INVALID_PROVIDER_OUTPUT')
+    throw invalidProviderOutput('SCHEMA_VALIDATION_FAILED', `${path}.scoreReducingFactors`)
   }
   const outcomes = evaluateVerdict(criteria, draft.confidence, speeches)
   const objections = new Map(speeches.flatMap(speech => speech.objections.map(item => [item.id, item.targetArgumentId])))
   const seen = new Set()
-  const objectionResolutions = draft.objectionResolutions.map(({ objectionId, resolution }) => {
-    if (!objections.has(objectionId) || seen.has(objectionId)) throw new TrialError('INVALID_PROVIDER_OUTPUT')
+  const objectionResolutions = draft.objectionResolutions.map(({ objectionId, resolution }, index) => {
+    if (!objections.has(objectionId) || seen.has(objectionId)) {
+      throw invalidProviderOutput('INVALID_ARGUMENT_REFERENCE', `${path}.objectionResolutions[${index}].objectionId`)
+    }
     seen.add(objectionId)
     return { objectionId, targetArgumentId: objections.get(objectionId), resolution }
   })
-  if (seen.size !== objections.size) throw new TrialError('INVALID_PROVIDER_OUTPUT')
+  if (seen.size !== objections.size) throw invalidProviderOutput('SCHEMA_VALIDATION_FAILED', `${path}.objectionResolutions`)
   let { decisionReason } = draft
   if (outcomes.score >= 80 && draft.confidence === 'low') {
     const capReason = locale === 'uk'

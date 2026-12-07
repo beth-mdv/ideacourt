@@ -20,6 +20,6 @@
 
 AC03 cannot pass with demo alone; AC08 cannot pass with mailto alone; AC11 requires actual reachable site. AC14 targets not guaranteed, disclose below-target scores. At final review provide PASS/FAIL/BLOCKED/N/A with evidence. Only optional AC16 can be N/A due to provider quota without claiming feature present. No grading guarantee.
 
-Quick на Gemini пройшов контрольний прогін. AC03 і live-частина AC09 очікують успішного Detailed. Formspree прийняв контрольне повідомлення, надходження листа за AC08 очікує підтвердження власниці. [Докази повторної перевірки](../evidence/qa/provider-contact-recheck-2026-12-07.md)
+Quick на Gemini пройшов контрольний прогін. AC03 і live-частина AC09 очікують успішного Detailed. **AC08 пройдено локально**. Formspree прийняв контрольне повідомлення, а власниця підтвердила його надходження. [Докази стабілізації](../evidence/qa/qa-remediation-2026-12-07.md)
 
 AC11/13/14 очікують Gate C та перевірок після дозволеної публікації. AC16 поза поточним релізом. AC15 має матеріал для усного захисту, ручна перевірка власницею лишається відкритою.

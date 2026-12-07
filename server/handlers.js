@@ -106,8 +106,10 @@ export function createTrialHandler({
         return jsonResponse(result)
       } catch (error) {
         const mapped = mapError(error, request.signal)
+        if (mapped.diagnostic) console.warn('IdeaCourt provider diagnostic', { step, ...mapped.diagnostic })
         if (reservation) {
-          const cooldownUntil = mapped.code === 'QUOTA_EXCEEDED' ? now() + mapped.retryAfter * 1000 : 0
+          const cooldownUntil = ['QUOTA_EXCEEDED', 'PROVIDER_UNAVAILABLE'].includes(mapped.code) && mapped.retryAfter > 0
+            ? now() + mapped.retryAfter * 1000 : 0
           await ledger.finish(reservation, isRetryable(mapped.code) ? 'retryable' : 'terminal', cooldownUntil)
           if (reservation.attempt >= 2) mapped.retryable = false
         }
@@ -116,10 +118,10 @@ export function createTrialHandler({
         active = false
       }
     } catch (error) {
-      const { code, retryAfter, retryable } = mapError(error, request.signal)
-      return errorResponse(code, Number.isSafeInteger(retryAfter) && retryAfter > 0
+      const { code, retryAfter, retryable, diagnostic } = mapError(error, request.signal)
+      return errorResponse(code, Number.isSafeInteger(retryAfter) && retryAfter >= 0
         ? { 'Retry-After': String(retryAfter) }
-        : undefined, retryable)
+        : undefined, retryable, diagnostic)
     }
   }
 }

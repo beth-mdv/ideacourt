@@ -20,6 +20,7 @@ export function prepareTrialStep(state, step) {
   const roleIds = ['prosecutor', 'defense', ...input.juryIds]
   const criterionIds = catalog.categories.find(item => item.id === input.category).criteria
   const criteria = criterionIds.map(id => ({ id, label: catalog.criteria[id][input.locale] }))
+  const targetArgumentIds = speeches.flatMap(speech => speech.arguments.map(argument => argument.id))
 
   if (step === 'quick') {
     return {
@@ -30,16 +31,16 @@ export function prepareTrialStep(state, step) {
       prepareResult(draft) {
         const hearing = []
         for (const role of roleIds) {
-          hearing.push(makeSpeech(role, draft.speeches[role], hearing.slice(0, 2)))
+          hearing.push(makeSpeech(role, draft.speeches[role], hearing.slice(0, 2), `$.speeches.${role}`))
         }
-        return { speeches: hearing, verdict: makeVerdict(draft.verdict, criterionIds, hearing, input.locale) }
+        return { speeches: hearing, verdict: makeVerdict(draft.verdict, criterionIds, hearing, input.locale, '$.verdict') }
       },
     }
   }
   if (step === 'judge') {
     return {
       ...judgePrompt(input, criteria, speeches),
-      schema: verdictSchema(criterionIds),
+      schema: verdictSchema(criterionIds, speeches.flatMap(speech => speech.objections.map(objection => objection.id))),
       maxOutputTokens: 4096,
       timeoutMs: 45000,
       prepareResult: draft => ({ speeches, verdict: makeVerdict(draft, criterionIds, speeches, input.locale) }),
@@ -47,21 +48,21 @@ export function prepareTrialStep(state, step) {
   }
   if (step === 'jury') {
     return {
-      ...juryPrompt(input, input.juryIds, speeches),
-      schema: jurySchema(input.juryIds),
+      ...juryPrompt(input, input.juryIds, speeches, targetArgumentIds),
+      schema: jurySchema(input.juryIds, targetArgumentIds),
       maxOutputTokens: 6144,
       timeoutMs: 45000,
       prepareResult: draft => ({
         nextStep: NEXT_STEP[step],
-        speeches: [...speeches, ...input.juryIds.map(role => makeSpeech(role, draft[role], speeches))],
+        speeches: [...speeches, ...input.juryIds.map(role => makeSpeech(role, draft[role], speeches, `$.${role}`))],
       }),
     }
   }
   return {
-    ...rolePrompt(input, step, speeches),
-    schema: speechSchema(step),
-    maxOutputTokens: 2048,
-    timeoutMs: 25000,
+    ...rolePrompt(input, step, speeches, targetArgumentIds),
+    schema: speechSchema(step, targetArgumentIds),
+    maxOutputTokens: 3072,
+    timeoutMs: step === 'defense' ? 45000 : 25000,
     prepareResult: draft => ({
       nextStep: NEXT_STEP[step],
       speeches: [...speeches, makeSpeech(step, draft, speeches)],

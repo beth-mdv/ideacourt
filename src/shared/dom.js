@@ -62,7 +62,7 @@ export function button(label, options = {}, ...extra) {
 }
 
 export function pageIntro(title, subtitle) {
-  return el('header', { class: 'page-intro' },
+  return el('div', { class: 'page-intro' },
     el('h1', { class: 'page-title' }, title),
     el('p', { class: 'muted' }, subtitle))
 }

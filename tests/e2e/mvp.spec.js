@@ -117,6 +117,72 @@ test('Detailed keeps a partial transcript and retries only the failed step', asy
   expect(requests).toEqual(['start', 'defense', 'defense', 'jury', 'judge'])
 })
 
+for (const scenario of ['cancellation', 'retry exhaustion']) {
+  test(`Detailed keeps the first speech and offers an editable new hearing after ${scenario}`, async ({ page }) => {
+    await page.route('**/api/config', route => route.fulfill({
+      json: { liveEnabled: true, accessRequired: true, searchEnabled: false },
+    }))
+    const requests = []
+    let releaseDefense
+    const defenseGate = new Promise(resolve => { releaseDefense = resolve })
+    await page.route('**/api/trial', async route => {
+      const input = route.request().postDataJSON()
+      requests.push(input.step ?? 'start')
+      if (!input.step) {
+        const { verdict, ...base } = cases.detailed
+        return route.fulfill({ json: {
+          ...base, id: input.runId, source: 'live', provider: 'gemini', model: 'gemini-3.5-flash-lite',
+          status: 'partial', speeches: base.speeches.slice(0, 1), nextStep: 'defense', continuation: 'mock-defense',
+        } })
+      }
+      if (scenario === 'cancellation') {
+        await defenseGate
+        return route.abort().catch(() => {})
+      }
+      return route.fulfill({
+        status: 502, json: { error: { code: 'INVALID_PROVIDER_OUTPUT', retryable: requests.length === 2 } },
+      })
+    })
+    try {
+      await page.goto('/courtroom.html')
+      await page.getByTestId('example-campus-repair').click()
+      await page.locator('#trial-mode').selectOption('detailed')
+      await page.locator('#trial-code').fill('x'.repeat(43))
+      await page.locator('#trial-privacy').check()
+      await page.getByTestId('trial-live').click()
+      await expect(page.getByTestId('trial-partial')).toContainText(cases.detailed.speeches[0].summary)
+      await expect.poll(() => requests).toEqual(['start', 'defense'])
+      if (scenario === 'cancellation') {
+        await page.getByTestId('trial-cancel').click()
+        await expect(page.getByTestId('trial-status')).toContainText('скасовано')
+      } else {
+        await page.getByTestId('trial-retry-step').click()
+        await expect.poll(() => requests).toEqual(['start', 'defense', 'defense'])
+      }
+      await expect(page.getByTestId('trial-retry-step')).toHaveCount(0)
+      await expect(page.getByTestId('trial-partial')).toContainText(cases.detailed.speeches[0].summary)
+      const setup = page.getByTestId('trial-new')
+      await expect(setup).toBeVisible()
+      await setup.press('Enter')
+      await page.locator('#case-text').fill('Нове вигадане засідання для перевірки шляху після зупинки.')
+      await expect(page.getByTestId('trial-live')).toBeEnabled()
+      await expect(page.getByTestId('trial-partial')).toBeVisible()
+      expect(requests).toHaveLength(scenario === 'cancellation' ? 2 : 3)
+    } finally {
+      releaseDefense()
+    }
+  })
+}
+
+test('language buttons have visible labels in their accessible names', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'UK — Українська' })).toHaveAttribute('aria-pressed', 'true')
+  const english = page.getByRole('button', { name: 'EN — English' })
+  await english.press('Enter')
+  await expect(english).toHaveAttribute('aria-pressed', 'true')
+  await expect(english).toBeFocused()
+})
+
 test('mobile navigation and Home setup transfer an unpublished case locally', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 })
   await page.goto('/')

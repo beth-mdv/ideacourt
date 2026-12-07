@@ -69,7 +69,7 @@ it.each([
   expect(fetchRequest).toHaveBeenCalledTimes(1)
 })
 
-it('sends a simpler constrained grammar while preserving required keys', async () => {
+it('preserves supported array bounds and required keys while omitting ignored string lengths', async () => {
   const schema = {
     type: 'object', required: ['factors'], additionalProperties: false,
     properties: { factors: { type: 'array', minItems: 1, maxItems: 5, items: { type: 'string', minLength: 1, maxLength: 500 } } },
@@ -81,6 +81,31 @@ it('sends a simpler constrained grammar while preserving required keys', async (
   const wire = JSON.parse(fetchRequest.mock.calls[0][1].body).response_format.schema
   expect(wire).toEqual({
     type: 'object', required: ['factors'], additionalProperties: false,
-    properties: { factors: { type: 'array', items: { type: 'string' } } },
+    properties: { factors: { type: 'array', minItems: 1, maxItems: 5, items: { type: 'string' } } },
   })
+})
+
+it.each([
+  [{ status: 'completed', steps: [] }, 'MISSING_CANDIDATES', '$.steps'],
+  [{ status: 'completed', steps: [{ type: 'model_output', content: [] }] }, 'EMPTY_OUTPUT', '$.steps[0].content'],
+  [{ status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text: '{' }] }] }, 'JSON_PARSE_FAILED', '$.steps[0].content'],
+  [{ status: 'incomplete' }, 'OUTPUT_INCOMPLETE', '$.status'],
+  [{ status: 'incomplete', finishReason: 'MAX_TOKENS' }, 'OUTPUT_TRUNCATED', '$.finishReason'],
+  [{ status: 'completed', finish_reason: 'unexpected-private-value', steps: [] }, 'UNSUPPORTED_FINISH_REASON', '$.finishReason'],
+  [{ status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'thought' }] }] }, 'INVALID_FIELD_TYPE', '$.steps[0].content'],
+])('classifies provider output without returning raw details', async (payload, reason, path) => {
+  const fetchRequest = vi.fn().mockResolvedValue(Response.json(payload))
+  await expect(createGeminiProvider(settings, fetchRequest).generate(specification))
+    .rejects.toMatchObject({ diagnostic: { reason, path } })
+  expect(fetchRequest).toHaveBeenCalledOnce()
+})
+
+it('preserves a provider 503 wait time without repeating the generation', async () => {
+  const fetchRequest = vi.fn().mockResolvedValue(Response.json({ secret: 'not logged' }, {
+    status: 503, headers: { 'Retry-After': '30' },
+  }))
+  await expect(createGeminiProvider(settings, fetchRequest).generate(specification)).rejects.toMatchObject({
+    code: 'PROVIDER_UNAVAILABLE', retryAfter: 30, diagnostic: { reason: 'PROVIDER_HTTP_ERROR', upstreamStatus: 503 },
+  })
+  expect(fetchRequest).toHaveBeenCalledOnce()
 })

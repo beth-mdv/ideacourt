@@ -8,6 +8,7 @@ import { CONTINUATION_TTL_MS } from '../../server/continuation.js'
 import { TrialError } from '../../server/errors.js'
 import { configResponse, createTrialHandler, MAX_STEP_REQUEST_BYTES } from '../../server/handlers.js'
 import { createFileLedger } from '../../server/quota-ledger.js'
+import { createGeminiProvider } from '../../server/gemini.js'
 
 const origin = 'http://127.0.0.1:5173'
 const production = 'https://ideacourt.example'
@@ -105,6 +106,54 @@ function handlerFor(generate, overrides = {}) {
   const ledger = createFileLedger({ filename, now: overrides.now })
   return createTrialHandler({ env, local: true, ledger, makeProvider: () => ({ generate }), ...overrides })
 }
+
+describe('Detailed Defense diagnostic contract', () => {
+  const validDefense = () => speech('defense')
+  const envelope = draft => Response.json({
+    status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text: JSON.stringify(draft) }] }],
+  })
+
+  it.each([
+    ['too many objections', draft => { draft.objections = Array(3).fill(draft.objections[0]) }, 'ARRAY_TOO_LONG', '$.objections'],
+    ['unknown ID', draft => { draft.objections[0].targetArgumentId = 'prosecutor:arg:4' }, 'INVALID_ARGUMENT_REFERENCE', '$.objections[0].targetArgumentId'],
+    ['abbreviated ID', draft => { draft.objections[0].targetArgumentId = 'arg:1' }, 'INVALID_ARGUMENT_REFERENCE', '$.objections[0].targetArgumentId'],
+    ['overlong summary', draft => { draft.summary = 'ї'.repeat(501) }, 'STRING_TOO_LONG', '$.summary'],
+    ['overlong objection', draft => { draft.objections[0].reason = 'ї'.repeat(501) }, 'STRING_TOO_LONG', '$.objections[0].reason'],
+    ['too few arguments', draft => { draft.arguments.length = 1 }, 'ARRAY_TOO_SHORT', '$.arguments'],
+    ['too many arguments', draft => { draft.arguments = Array(5).fill(draft.arguments[0]) }, 'ARRAY_TOO_LONG', '$.arguments'],
+    ['URL text', draft => { draft.arguments[0].claim = 'https://example.com' }, 'SCHEMA_VALIDATION_FAILED', '$.arguments[0].claim'],
+    ['missing summary', draft => { delete draft.summary }, 'MISSING_REQUIRED_FIELD', '$.summary'],
+    ['wrong field type', draft => { draft.arguments[0].reason = 42 }, 'INVALID_FIELD_TYPE', '$.arguments[0].reason'],
+    ['extra field', draft => { draft.vote = 'approve' }, 'SCHEMA_VALIDATION_FAILED', '$'],
+    ['whitespace summary', draft => { draft.summary = '   ' }, 'SCHEMA_VALIDATION_FAILED', '$.summary'],
+  ])('rejects %s, then accepts only a valid intentional retry', async (_, mutate, reason, path) => {
+    const draft = validDefense()
+    mutate(draft)
+    const upstream = vi.fn()
+      .mockImplementationOnce(() => envelope(speech('prosecutor')))
+      .mockImplementationOnce(() => envelope(draft))
+      .mockImplementationOnce(() => envelope(validDefense()))
+    const handler = handlerFor(null, { makeProvider: settings => createGeminiProvider(settings, upstream) })
+    const initial = await (await handler(trialRequest())).json()
+    expect(initial.nextStep).toBe('defense')
+    const failed = await handler(trialRequest(advance(initial)))
+    expect(failed.status).toBe(502)
+    expect(await failed.json()).toMatchObject({ error: { code: 'INVALID_PROVIDER_OUTPUT', retryable: true, diagnostic: { reason, path } } })
+    expect(upstream).toHaveBeenCalledTimes(2)
+
+    const payload = JSON.parse(upstream.mock.calls[1][1].body)
+    const allowed = initial.speeches[0].arguments.map(argument => argument.id)
+    expect(JSON.parse(payload.input).targetArgumentIds).toEqual(allowed)
+    expect(payload.generation_config.max_output_tokens).toBe(3072)
+    expect(payload.response_format.schema.properties.objections).toMatchObject({
+      minItems: 0, maxItems: 2, items: { properties: { targetArgumentId: { enum: allowed } } },
+    })
+    const fixed = await handler(trialRequest(advance(initial)))
+    expect(fixed.status).toBe(200)
+    expect(await fixed.json()).toMatchObject({ nextStep: 'jury', speeches: [initial.speeches[0], { roleId: 'defense' }] })
+    expect(upstream).toHaveBeenCalledTimes(3)
+  })
+})
 
 describe('configuration and authorization', () => {
   const localConfig = new Request(`${origin}/api/config`)

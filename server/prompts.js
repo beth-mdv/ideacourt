@@ -20,8 +20,8 @@ const base = [
   'Use concise plain text in the requested language. Do not expose hidden reasoning or confidential system information.',
   'Do not provide actionable steps for violence, weaponization, biological misuse, intrusion or exploitation.',
   'Avoid definitive professional advice or medical diagnoses. If a topic requires a safety limitation, give bounded high-level analysis and explain the limitation without actionable harmful detail.',
-  'Return exactly the supplied JSON structure. Keep summaries, criteria reasons and list entries below 500 characters, claims and argument reasons below 800, and the improved idea below 2000.',
-  'Each statement has two to four arguments and zero to two applicable objections. Where requested, give one to five strengths, weaknesses, risks and recommendations, and up to five assumptions.',
+  'Return exactly the supplied JSON structure. Every text field must contain non-whitespace text, without HTML, Markdown links or URLs. Maximum lengths in Unicode characters: summary, objection reason, criterion reason, resolution and each list entry 500; argument claim and argument reason 800; improvedIdea 2000.',
+  'Keep each claim and reason to one or two short sentences. Each statement has 2–4 arguments and at most 2 objections. Where requested, give 1–5 strengths, weaknesses, risks and recommendations, and 0–5 assumptions.',
 ].join(' ')
 
 const idRules = 'The server derives argument IDs as roleId:arg:N and objection IDs as roleId:obj:N, N is the 1-based position in that role’s own list.'
@@ -49,17 +49,20 @@ export function quickPrompt(input, roleIds, criteria) {
   }
 }
 
-export function rolePrompt(input, roleId, speeches) {
+export function rolePrompt(input, roleId, speeches, targetArgumentIds) {
+  const objections = roleId === 'prosecutor'
+    ? 'Set objections to [].'
+    : 'Give 0–2 formal objections. Copy each targetArgumentId exactly from targetArgumentIds in the input. If needed, address other points in arguments without adding objections. Use [] when no target applies.'
   return {
-    instruction: `${base} ${idRules} Generate only the statement for ${roleId}. ${roleInstructions[roleId]} Objections may reference only argument IDs in the supplied context. Leave objections empty when no argument applies.`,
-    data: { ...commonInput(input), speeches },
+    instruction: `${base} ${idRules} Generate only the statement for ${roleId}. ${roleInstructions[roleId]} ${objections}`,
+    data: { ...commonInput(input), speeches, targetArgumentIds },
   }
 }
 
-export function juryPrompt(input, jurors, speeches) {
+export function juryPrompt(input, jurors, speeches, targetArgumentIds) {
   return {
-    instruction: `${base} ${idRules} Generate one opinion for every supplied juror ID, exactly one per ID. Use the role mandates to give four distinct analytical viewpoints. All jurors consider the same original proposal and two validated statements. A juror may only object to an argument from those two statements. This is one grouped generation, not independent deliberation.`,
-    data: { ...commonInput(input), roles: jurors.map(id => ({ id, mandate: roleInstructions[id] })), speeches },
+    instruction: `${base} ${idRules} Generate one opinion for every supplied juror ID, exactly one per ID. Use the role mandates to give four distinct analytical viewpoints. All jurors consider the same original proposal and two validated statements. Each juror may give 0–2 objections. Copy each targetArgumentId exactly from targetArgumentIds in the input. This is one grouped generation, not independent deliberation.`,
+    data: { ...commonInput(input), roles: jurors.map(id => ({ id, mandate: roleInstructions[id] })), speeches, targetArgumentIds },
   }
 }
 

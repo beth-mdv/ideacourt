@@ -48,4 +48,4 @@ node --use-system-ca .\node_modules\vite\bin\vite.js
 
 ## Опційний контакт
 
-Для нової локальної копії внесіть у приватний файл `CONTACT_ENABLED=true`, `CONTACT_ALLOWED_ORIGIN=http://127.0.0.1:5173` і `FORMSPREE_FORM_ID=<частина після /f/>`, потім перезапустіть dev. Якщо Formspree обмежує домени, узгодьте дозволений origin. У робочій копії Formspree вже прийняв одне контрольне повідомлення. Власниці потрібно підтвердити надходження цього листа. Для повторної QA використовуйте моки. [Документація Formspree](https://help.formspree.io/articles/building-your-form/submit-forms-with-javascript-ajax/)
+Для нової локальної копії внесіть у приватний файл `CONTACT_ENABLED=true`, `CONTACT_ALLOWED_ORIGIN=http://127.0.0.1:5173` і `FORMSPREE_FORM_ID=<частина після /f/>`, потім перезапустіть dev. Якщо Formspree обмежує домени, узгодьте дозволений origin. Formspree прийняв одне контрольне повідомлення, і власниця підтвердила отримання листа. Для повторної QA використовуйте моки. [Документація Formspree](https://help.formspree.io/articles/building-your-form/submit-forms-with-javascript-ajax/)
