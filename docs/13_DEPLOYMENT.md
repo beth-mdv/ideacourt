@@ -1,22 +1,20 @@
 # Реліз на Vercel і CI/CD
 
-**Gate C очікує погодження власниці.** Репозиторій локальний, а виробничий домен ще не визначено. Публічне демо заплановано на Vercel Hobby для особистого некомерційного навчального проєкту. Виробничий Live потребує окремої перевірки безпеки. [Умови Vercel Hobby](https://vercel.com/docs/plans/hobby)
+**Gate C погоджено для публічного демо.** Репозиторій публікації — [beth-mdv/ideacourt](https://github.com/beth-mdv/ideacourt). Виробничий домен фіксується після перевірки Vercel. Демо призначене для Vercel Hobby як особистий некомерційний навчальний проєкт. Виробничий Live потребує окремого погодження та перевірки безпеки. [Умови Vercel Hobby](https://vercel.com/docs/plans/hobby)
 
-## 1. GitHub після погодження власниці
+## 1. GitHub і очищена гілка публікації
 
-1. У власному акаунті GitHub створіть порожній репозиторій `IdeaCourt`. Виберіть **Public**, якщо власниця погодила публікацію коду і потрібні `production` environment secrets на GitHub Free. Також перегляньте матеріали `docs/` та `reference/` перед відкриттям коду. Під час створення залиште README, `.gitignore` і ліцензію незаповненими. [Додавання наявного репозиторію](https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github) · [Доступність середовищ GitHub](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
-2. Переконайтеся, що `git status --short` порожній. Підставте фактичний URL замість `OWNER`. Якщо `origin` уже є, звірте його через `git remote -v` перед зміною. Запуште чинну гілку з історією після дозволу на публікацію коду.
+1. Репозиторій GitHub створено. Оригінальні локальні коміти збережено окремо. Опублікувати власниця дозволила очищену історію, в якій збережено послідовність і дати комітів та прибрано локальні ідентифікатори. Для відправлення працюйте в перевіреній копії публічної гілки. [Доступність середовищ GitHub](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
+2. У перевіреній копії підтвердьте чисте робоче дерево й правильний `origin` перед push.
 
 ```powershell
-Set-Location '<IDEACOURT_DIR>'
 git status --short
 git remote -v
 git check-ignore .env.local .ideacourt/quota.json .vercel/project.json
-git remote add origin https://github.com/OWNER/IdeaCourt.git
 git push -u origin main
 ```
 
-3. У GitHub → **Settings → Secrets and variables → Actions → Variables** залиште `PRODUCTION_APPROVED=false` або не створюйте змінну до Gate C. У **Actions → IdeaCourt** перевірте `test`: збірку, Vitest і E2E з моками. Job `production` має бути пропущено. Репозиторій `main` уже існує локально, тому повторна ініціалізація чи переписування історії не потрібні.
+3. У GitHub → **Settings → Secrets and variables → Actions → Variables** тримайте `PRODUCTION_APPROVED=false` до завершення налаштування Vercel. У **Actions → IdeaCourt** перевірте `test`, зокрема збірку, Vitest і E2E з моками. Перший push коду може пройти з пропущеним job `production`.
 
 ## 2. Порожній проєкт Vercel і канонічний домен
 
