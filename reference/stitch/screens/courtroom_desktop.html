@@ -1,0 +1,466 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IdeaCourt — Courtroom</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#2563EB',
+        'success': '#16A34A',
+        'on-success': '#272727',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'light-primary': '#004AC6',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2563EB',
+        'light-on-primary-container': '#EEEFFF',
+        'light-secondary': '#495C95',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#ACBFFF',
+        'light-on-secondary-container': '#394C84',
+        'light-tertiary': '#943700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#BC4800',
+        'light-on-tertiary-container': '#FFEDE6',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF8FF',
+        'light-on-background': '#191B23',
+        'light-surface': '#FAF8FF',
+        'light-surface-dim': '#D9D9E5',
+        'light-surface-bright': '#FAF8FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F3FE',
+        'light-surface-container': '#EDEDF9',
+        'light-surface-container-high': '#E7E7F3',
+        'light-surface-container-highest': '#E1E2ED',
+        'light-on-surface': '#191B23',
+        'light-surface-variant': '#DFE1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#737686',
+        'light-outline-variant': '#C3C6D7',
+        'light-inverse-surface': '#2E3039',
+        'light-inverse-on-surface': '#F0F0FB',
+        'light-inverse-primary': '#B4C5FF',
+        'dark-primary': '#B4C5FF',
+        'dark-on-primary': '#002A78',
+        'dark-primary-container': '#2563EB',
+        'dark-on-primary-container': '#EEEFFF',
+        'dark-secondary': '#B4C5FF',
+        'dark-on-secondary': '#182D63',
+        'dark-secondary-container': '#33467E',
+        'dark-on-secondary-container': '#A4B6F5',
+        'dark-tertiary': '#FFB596',
+        'dark-on-tertiary': '#581E00',
+        'dark-tertiary-container': '#BC4800',
+        'dark-on-tertiary-container': '#FFEDE6',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#11131B',
+        'dark-on-background': '#E1E2ED',
+        'dark-surface': '#11131B',
+        'dark-surface-dim': '#11131B',
+        'dark-surface-bright': '#373942',
+        'dark-surface-container-lowest': '#0C0E16',
+        'dark-surface-container-low': '#191B23',
+        'dark-surface-container': '#1D1F27',
+        'dark-surface-container-high': '#282A32',
+        'dark-surface-container-highest': '#32343D',
+        'dark-on-surface': '#E1E2ED',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C3C6D7',
+        'dark-outline': '#8D90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#E1E2ED',
+        'dark-inverse-on-surface': '#2E3039',
+        'dark-inverse-primary': '#0053DB',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="min-h-[1024px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Shared App Shell Header -->
+  <header class="border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+    <div class="max-w-[1200px] mx-auto px-lg py-md flex items-center justify-between gap-lg">
+      <a href="../home-desktop/HomeDesktop.html" class="flex items-center gap-sm">
+        <div class="w-8 h-8 rounded-sm bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-primary dark:text-dark-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v18M5 7h14M5 7l-2 6h4l-2-6ZM19 7l-2 6h4l-2-6ZM8 21h8"></path>
+          </svg>
+        </div>
+        <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">IdeaCourt</span>
+      </a>
+
+      <nav class="flex items-center gap-lg" aria-label="Primary">
+        <a href="../home-desktop/HomeDesktop.html" class="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">Home</a>
+        <a href="../courtroom-desktop/CourtroomDesktop.html" class="font-label text-label-lg text-light-primary dark:text-dark-primary border-b-2 border-light-primary dark:border-dark-primary pb-xs">Courtroom</a>
+        <a href="../history-desktop/HistoryDesktop.html" class="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">History</a>
+        <a href="../jury-desktop/JuryDesktop.html" class="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">Meet the Jury</a>
+        <a href="../about-desktop/AboutDesktop.html" class="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">About &amp; Contact</a>
+      </nav>
+
+      <div class="flex items-center gap-sm">
+        <div class="inline-flex rounded-sm border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-xs">
+          <button type="button" class="px-sm py-xs rounded-sm font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">UK</button>
+          <button type="button" class="px-sm py-xs rounded-sm font-label text-label-sm bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container">EN</button>
+        </div>
+        <button type="button" onclick="document.documentElement.classList.toggle(&#39;dark&#39;)" aria-label="Toggle theme" class="inline-flex items-center justify-center p-sm rounded-sm border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md">contrast</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-[1200px] w-full mx-auto px-lg py-lg space-y-lg">
+
+    <!-- Courtroom State Switcher (for inspecting Setup / Running / Verdict / Loading & Error) -->
+    <div class="flex flex-wrap items-center justify-between gap-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-md">
+      <div class="flex items-center gap-sm" role="tablist" aria-label="Courtroom Phase">
+        <button type="button" onclick="showTab(&#39;setup&#39;)" id="tab-setup" class="px-md py-xs rounded-sm font-label text-label-lg border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant">1. Setup</button>
+        <button type="button" onclick="showTab(&#39;running&#39;)" id="tab-running" class="px-md py-xs rounded-sm font-label text-label-lg bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container">2. Running Hearing</button>
+        <button type="button" onclick="showTab(&#39;verdict&#39;)" id="tab-verdict" class="px-md py-xs rounded-sm font-label text-label-lg border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant">3. Verdict</button>
+        <button type="button" onclick="showTab(&#39;states&#39;)" id="tab-states" class="px-md py-xs rounded-sm font-label text-label-lg border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading &amp; Error States</button>
+      </div>
+      <div class="flex items-center gap-sm">
+        <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center px-sm py-xs rounded-full bg-warning text-on-warning">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">DEMO MODE</span>
+        </span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">CASE #IC-204</span>
+      </div>
+    </div>
+
+    <!-- PANEL 1: SETUP -->
+    <section id="panel-setup" class="hidden grid grid-cols-12 gap-lg">
+      <div class="col-span-8 p-lg rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant space-y-md">
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md">Pre-Trial Setup</h2>
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Idea Statement</span>
+          <textarea rows="4" class="w-full p-md rounded-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-body-md">Shared farm equipment booking platform for small regional cooperatives with automated maintenance logs.</textarea>
+        </label>
+        <div class="grid grid-cols-3 gap-md">
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Mode</span>
+            <select class="rounded-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-body-md">
+              <option>Quick (45s)</option>
+              <option selected>Detailed (3m)</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Category</span>
+            <select class="rounded-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-body-md">
+              <option>B2B Marketplace</option>
+              <option>SaaS / Productivity</option>
+              <option>Consumer App</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Juror Count</span>
+            <select class="rounded-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-body-md">
+              <option selected>3 Jurors</option>
+              <option>5 Jurors</option>
+            </select>
+          </label>
+        </div>
+        <div class="pt-md border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Private session · Not stored publicly</span>
+          <button type="button" onclick="showTab(&#39;running&#39;)" class="px-md py-sm rounded-sm bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container font-label text-label-lg">Begin Hearing</button>
+        </div>
+      </div>
+
+      <aside class="col-span-4 p-lg rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant space-y-md">
+        <div class="flex items-center justify-between">
+          <h3 data-design-text-token="title-md" class="font-title text-title-md">Jury Selection</h3>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary dark:text-dark-primary">MANUAL</span>
+        </div>
+        <div class="space-y-sm text-body-sm">
+          <label class="flex items-center justify-between p-sm rounded-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-primary dark:border-dark-primary">
+            <span>Fact-checker</span>
+            <input type="checkbox" checked class="rounded text-light-primary dark:text-dark-primary">
+          </label>
+          <label class="flex items-center justify-between p-sm rounded-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-primary dark:border-dark-primary">
+            <span>Investor</span>
+            <input type="checkbox" checked class="rounded text-light-primary dark:text-dark-primary">
+          </label>
+          <label class="flex items-center justify-between p-sm rounded-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-primary dark:border-dark-primary">
+            <span>Technical Expert</span>
+            <input type="checkbox" checked class="rounded text-light-primary dark:text-dark-primary">
+          </label>
+          <label class="flex items-center justify-between p-sm rounded-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant">
+            <span>Critic</span>
+            <input type="checkbox" class="rounded text-light-primary dark:text-dark-primary">
+          </label>
+        </div>
+      </aside>
+    </section>
+
+    <!-- PANEL 2: RUNNING HEARING (DEFAULT VISIBLE) -->
+    <section id="panel-running" class="space-y-lg">
+      <!-- Timeline Bar -->
+      <div class="p-md rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-md">
+        <div class="flex items-center gap-lg font-label text-label-sm">
+          <span class="text-success">01. INPUT ✓</span>
+          <span class="text-light-primary dark:text-dark-primary">02. CROSS-EXAMINATION ●</span>
+          <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">03. JURY VOTE</span>
+          <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">04. VERDICT</span>
+        </div>
+        <div class="flex items-center gap-md">
+          <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">01:18</span>
+          <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" class="px-sm py-xs rounded-sm border border-light-error dark:border-dark-error text-light-error dark:text-dark-error font-label text-label-sm">Cancel Hearing</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-12 gap-lg">
+        <!-- Court Stage (8 cols) -->
+        <div class="col-span-8 space-y-md">
+          <!-- Judge Top -->
+          <article class="max-w-lg mx-auto p-md rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-md">
+            <div class="w-10 h-10 rounded-sm bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center shrink-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7h14M5 7l-2 6h4l-2-6ZM19 7l-2 6h4l-2-6ZM8 21h8"></path></svg>
+            </div>
+            <div class="space-y-xs">
+              <div class="flex items-center gap-sm">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md">Judge</h3>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">MODERATING</span>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Hearing Prosecutor&#39;s unit-economics objection before Defense rebuttal.
+              </p>
+            </div>
+          </article>
+
+          <!-- Prosecution Left / Defense Right -->
+          <div class="grid grid-cols-2 gap-md">
+            <article class="p-md rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-primary dark:border-dark-primary space-y-sm">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-sm">
+                  <div class="w-8 h-8 rounded-sm bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-primary dark:text-dark-primary">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L3 20h18L12 3zM12 9v5M12 17h.01"></path></svg>
+                  </div>
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md">Prosecutor</h3>
+                </div>
+                <span class="px-sm py-xs rounded-full bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container font-label text-label-sm">SPEAKING</span>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Challenges weak assumptions and operational bottlenecks.</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                &#34;Peak planting demand overlaps for all regional farms simultaneously. Without off-season utilization, insurance and transport costs erode margins.&#34;
+              </p>
+            </article>
+
+            <article class="p-md rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant space-y-sm">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-sm">
+                  <div class="w-8 h-8 rounded-sm bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z"></path></svg>
+                  </div>
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md">Defense</h3>
+                </div>
+                <span class="px-sm py-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">QUEUED</span>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Presents mitigations and market opportunity.</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Preparing rebuttal on municipal winter-maintenance contracts and escrow deposits.
+              </p>
+            </article>
+          </div>
+
+          <!-- Jury Below -->
+          <div class="p-md rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant space-y-sm">
+            <div class="flex items-center justify-between font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span>JURY PANEL (3 ROLES)</span>
+              <span>QUORUM: 2/3</span>
+            </div>
+            <div class="grid grid-cols-3 gap-md">
+              <div class="p-sm rounded-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-sm">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.35-4.35M8 11l2 2 4-4"></path></svg>
+                <div>
+                  <div class="font-title text-body-md font-semibold">Fact-checker</div>
+                  <div class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">VERIFYING</div>
+                </div>
+              </div>
+              <div class="p-sm rounded-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-sm">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M17 7h4v4"></path></svg>
+                <div>
+                  <div class="font-title text-body-md font-semibold">Investor</div>
+                  <div class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">LOGGING RISK</div>
+                </div>
+              </div>
+              <div class="p-sm rounded-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-sm">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="1"></rect><path d="M12 2v5M12 17v5M2 12h5M17 12h5"></path></svg>
+                <div>
+                  <div class="font-title text-body-md font-semibold">Technical Expert</div>
+                  <div class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">LISTENING</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Transcript Alongside (4 cols) -->
+        <aside class="col-span-4 p-md rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant space-y-md">
+          <div class="flex items-center justify-between border-b border-light-outline-variant dark:border-dark-outline-variant pb-sm">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md">Transcript</h3>
+            <span class="font-label text-label-sm text-light-primary dark:text-dark-primary">LIVE</span>
+          </div>
+          <div class="space-y-sm text-body-sm">
+            <div class="p-sm rounded-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant">
+              <div class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-xs">00:14 · JUDGE</div>
+              <p>Session opened. Evaluating B2B farm equipment sharing marketplace.</p>
+            </div>
+            <div class="p-sm rounded-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-primary dark:border-dark-primary">
+              <div class="font-label text-label-sm text-light-primary dark:text-dark-primary mb-xs">00:52 · PROSECUTOR</div>
+              <p>Seasonal overlap creates simultaneous demand spikes and idle winter inventory.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- PANEL 3: VERDICT -->
+    <section id="panel-verdict" class="hidden space-y-lg">
+      <div class="p-lg rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-md">
+        <div class="space-y-xs">
+          <span class="px-sm py-xs rounded-full bg-warning text-on-warning font-label text-label-sm">CONDITIONAL PASS · VOTE 2–1</span>
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg">Viable with Regional Cooperative Anchors</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Confidence: 78% · Strong practical need, but requires off-season utilization contracts.</p>
+        </div>
+        <div class="text-right">
+          <div class="font-display text-display-lg text-light-primary dark:text-dark-primary tabular-nums">74/100</div>
+          <div class="flex items-center gap-sm mt-sm">
+            <button type="button" class="px-md py-xs rounded-sm border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg">Appeal</button>
+            <button type="button" class="px-md py-xs rounded-sm bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container font-label text-label-lg">Export Verdict</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-12 gap-lg">
+        <!-- Criteria Table -->
+        <div class="col-span-6 p-md rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant space-y-md">
+          <h3 data-design-text-token="title-md" class="font-title text-title-md">Evaluation Criteria</h3>
+          <table class="w-full text-left text-body-sm">
+            <thead class="border-b border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <tr><th class="py-xs">Criterion</th><th class="py-xs text-right">Score</th></tr>
+            </thead>
+            <tbody class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant tabular-nums">
+              <tr><td class="py-sm">Problem Urgency</td><td class="py-sm text-right font-semibold">84</td></tr>
+              <tr><td class="py-sm">Unit Economics</td><td class="py-sm text-right font-semibold">62</td></tr>
+              <tr><td class="py-sm">Execution Feasibility</td><td class="py-sm text-right font-semibold">76</td></tr>
+              <tr><td class="py-sm">Defensibility</td><td class="py-sm text-right font-semibold">74</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Improved Idea & Recommendations -->
+        <div class="col-span-6 p-md rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant space-y-sm">
+          <h3 data-design-text-token="title-md" class="font-title text-title-md">Improved Idea &amp; Next Steps</h3>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Focus initial rollout on 3–5 neighboring municipalities with bundled winter road-clearing contracts and standardized telematics insurance.
+          </p>
+          <ul class="list-disc pl-md text-body-sm space-y-xs text-light-on-surface dark:text-dark-on-surface">
+            <li>Key Risk: Equipment damage disputes without pre-rental photo logs.</li>
+            <li>Recommendation: Require digital check-in inspection and deposit escrow.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 4: LOADING & ERROR STATES -->
+    <section id="panel-states" class="hidden grid grid-cols-2 gap-lg">
+      <div class="p-lg rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant space-y-md">
+        <div class="flex items-center justify-between">
+          <h3 data-design-text-token="title-md" class="font-title text-title-md">Loading State</h3>
+          <span class="font-label text-label-sm text-light-primary dark:text-dark-primary">ANALYZING...</span>
+        </div>
+        <div class="space-y-sm">
+          <div class="h-4 w-3/4 rounded-sm bg-light-surface-container-high dark:bg-dark-surface-container-high"></div>
+          <div class="h-4 w-full rounded-sm bg-light-surface-container-high dark:bg-dark-surface-container-high"></div>
+          <div class="h-4 w-5/6 rounded-sm bg-light-surface-container-high dark:bg-dark-surface-container-high"></div>
+        </div>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Convening jury roles and preparing opening statements...</p>
+      </div>
+
+      <div class="p-lg rounded bg-light-error-container dark:bg-dark-error-container border border-light-error dark:border-dark-error text-light-on-error-container dark:text-dark-on-error-container space-y-md">
+        <h3 data-design-text-token="title-md" class="font-title text-title-md">API Quota Exceeded / Session Interrupted</h3>
+        <p data-design-text-token="body-md" class="font-body text-body-md">
+          Live AI model quota has been reached. You can retry the connection or continue immediately in Demo Mode using deterministic sample analysis.
+        </p>
+        <div class="flex items-center gap-sm">
+          <button type="button" class="px-md py-xs rounded-sm bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-label text-label-lg">Continue in Demo Mode</button>
+          <button type="button" class="px-md py-xs rounded-sm border border-light-on-error-container dark:border-dark-on-error-container font-label text-label-lg">Retry</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    function showTab(name) {
+      ['setup', 'running', 'verdict', 'states'].forEach(t => {
+        document.getElementById('panel-' + t).classList.add('hidden');
+        const btn = document.getElementById('tab-' + t);
+        btn.className = 'px-md py-xs rounded-sm font-label text-label-lg border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant';
+      });
+      document.getElementById('panel-' + name).classList.remove('hidden');
+      document.getElementById('tab-' + name).className = 'px-md py-xs rounded-sm font-label text-label-lg bg-light-primary dark:bg-dark-primary-container text-light-on-primary dark:text-dark-on-primary-container';
+    }
+  </script>
+
+
+</body></html>

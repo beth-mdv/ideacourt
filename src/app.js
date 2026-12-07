@@ -1,6 +1,5 @@
 import './styles/main.css'
-import markUrl from './assets/mark.svg'
-import { button, el, icon, notice } from './shared/dom.js'
+import { button, el, icon, notice, roleSymbol } from './shared/dom.js'
 import { loadCatalog } from './shared/catalog.js'
 import { applyTheme, currentTheme, language, toggleLanguage, toggleTheme, words } from './shared/settings.js'
 
@@ -12,23 +11,50 @@ const routes = [
   ['home', '/', 'Головна', 'Home', () => import('./pages/home.js')],
   ['courtroom', '/courtroom.html', 'Зала суду', 'Courtroom', () => import('./pages/courtroom.js')],
   ['history', '/history.html', 'Історія', 'History', () => import('./pages/history.js')],
-  ['jury', '/jury.html', 'Присяжні', 'Jury', () => import('./pages/jury.js')],
-  ['about', '/about.html', 'Про проєкт', 'About', () => import('./pages/about.js')],
+  ['jury', '/jury.html', 'Присяжні', 'Meet the Jury', () => import('./pages/jury.js')],
+  ['about', '/about.html', 'Про проєкт і контакти', 'About & Contact', () => import('./pages/about.js')],
 ]
 const route = routes.find(([id]) => id === page)
 let revision = 0
 let mobileNavOpen = false
-const footerNote = () => words('Навчальний інструмент критичного аналізу', 'An educational tool for critical analysis')
-
 function brand() {
+  const shortTitle = {
+    history: words('Історія', 'History'), jury: words('Ролі', 'Jury Roles'), about: words('Про проєкт', 'About'),
+  }[page]
   return el('a', { class: 'brand', href: '/' },
-    el('img', { src: markUrl, class: 'brand-mark', width: 32, height: 32, alt: '' }), 'IdeaCourt')
+    roleSymbol('judge', 'brand-mark'),
+    el('span', { class: 'desktop-brand' }, 'IdeaCourt'),
+    el('span', { class: 'mobile-brand' }, shortTitle ? `IdeaCourt · ${shortTitle}`
+      : page === 'courtroom' ? words('Зала суду', 'Courtroom') : 'IdeaCourt'))
 }
 
 function renderChrome() {
   const isDark = currentTheme() === 'dark'
   const themeLabel = isDark ? words('Увімкнути світлу тему', 'Use light theme') : words('Увімкнути темну тему', 'Use dark theme')
-  const localeLabel = words('Switch to English', 'Перемкнути на українську')
+  const locales = el('div', { class: 'locale-group', role: 'group', 'aria-label': words('Мова', 'Language') },
+    [['uk', 'UK', 'Українська'], ['en', 'EN', 'English']].map(([locale, code, label]) => {
+      const selected = language() === locale
+      return button(code, {
+        lang: locale, 'aria-pressed': String(selected), 'aria-label': label, 'data-testid': selected ? null : 'locale-toggle',
+        onclick: () => {
+          if (selected) return
+          toggleLanguage()
+          renderChrome()
+          const active = header.querySelector('.locale-group [aria-pressed="true"]')
+          const focus = active.getClientRects().length ? active : header.querySelector('[data-testid="locale-toggle"]')
+          focus.focus()
+          void renderPage()
+        },
+      })
+    }))
+  const theme = button(icon('contrast'), {
+    class: 'theme-toggle', 'data-testid': 'theme-toggle', 'aria-label': themeLabel, title: themeLabel,
+    onclick: () => {
+      toggleTheme()
+      renderChrome()
+      header.querySelector('[data-testid="theme-toggle"]').focus()
+    },
+  })
   const nav = el('nav', { class: 'site-nav', id: 'm-nav', 'data-open': String(mobileNavOpen),
     'aria-label': words('Основна навігація', 'Main navigation') },
     routes.map(([id, url, uk, en]) => el('a', { href: url, 'aria-current': page === id ? 'page' : null }, words(uk, en))))
@@ -52,27 +78,14 @@ function renderChrome() {
       }
     } },
       el('div', { class: 'wrap header-inner' }, brand(), nav,
-        el('div', { class: 'preferences' },
-          button(language() === 'uk' ? 'EN' : 'UA', {
-            'data-testid': 'locale-toggle', 'aria-label': localeLabel,
-            onclick: () => {
-              toggleLanguage()
-              renderChrome()
-              document.querySelector('[data-testid="locale-toggle"]').focus()
-              void renderPage()
-            },
-          }),
-          button(icon(isDark ? 'sun' : 'moon', 'icon theme-indicator'), {
-            'data-testid': 'theme-toggle', 'aria-label': themeLabel, title: themeLabel,
-            onclick: () => {
-              toggleTheme()
-              renderChrome()
-              document.querySelector('[data-testid="theme-toggle"]').focus()
-            },
-          }), menu))))
-  footer.replaceChildren(el('footer', { class: 'site-footer' },
-    el('div', { class: 'wrap footer-inner' }, el('span', { class: 'font-semibold' }, 'IdeaCourt'),
-      el('span', {}, footerNote()))))
+        el('div', { class: 'preferences' }, locales, theme,
+          ['history', 'jury', 'about'].includes(page) ? el('a', { class: 'mobile-home text-label-sm', href: '/' },
+            page === 'history' ? words('+ Нова', '+ New') : words('Головна', 'Home')) : null,
+          menu))))
+  footer.replaceChildren(page === 'home' ? el('footer', { class: 'site-footer' },
+    el('div', { class: 'wrap footer-inner' }, el('span', {}, words('IdeaCourt · Аналітичний трибунал ідей', 'IdeaCourt · Analytical Idea Tribunal')),
+      el('span', {}, words('Симуляція ШІ. Не є юридичною, фінансовою чи професійною консультацією.',
+        'AI simulation only. Does not constitute legal, financial, or professional counsel.')))) : '')
 }
 
 async function renderPage() {

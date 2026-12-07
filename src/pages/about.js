@@ -1,4 +1,4 @@
-import { button, el, field, notice, pageIntro } from '../shared/dom.js'
+import { button, el, field, notice } from '../shared/dom.js'
 import { validateContact } from '../../shared/contact.js'
 import { copyText, downloadText } from '../shared/clipboard.js'
 import { words } from '../shared/settings.js'
@@ -25,14 +25,16 @@ async function sendContact(payload) {
 }
 
 function contactForm() {
-  const form = el('form', { class: 'card stack', id: 'contact-form', novalidate: true })
+  const form = el('form', { class: 'card stack contact-card', id: 'contact-form', novalidate: true })
   const noticeBox = notice('', 'warning')
   const state = el('p', { class: 'notice', role: 'status', 'data-testid': 'contact-status' })
   const fields = {
     name: el('input', { class: 'input', id: 'contact-name', name: 'name', autocomplete: 'name', required: true, maxlength: 80 }),
-    email: el('input', { class: 'input', id: 'contact-email', name: 'email', type: 'email', autocomplete: 'email', required: true, maxlength: 254 }),
+    email: el('input', { class: 'input', id: 'contact-email', name: 'email', type: 'email', autocomplete: 'email',
+      placeholder: 'you@example.com', required: true, maxlength: 254 }),
     phone: el('input', { class: 'input', id: 'contact-phone', name: 'phone', type: 'tel', autocomplete: 'tel', maxlength: 20 }),
-    message: el('textarea', { class: 'input', id: 'contact-message', name: 'message', rows: 5, required: true, maxlength: 2000 }),
+    message: el('textarea', { class: 'input', id: 'contact-message', name: 'message', rows: 4,
+      placeholder: words('Поділіться запитанням чи відгуком…', 'Share your question or feedback…'), required: true, maxlength: 2000 }),
     consent: el('input', { class: 'checkbox', id: 'contact-consent', name: 'consent', type: 'checkbox', required: true }),
   }
   const honeypot = el('input', { name: 'website', type: 'text', tabindex: -1, autocomplete: 'off', 'aria-hidden': 'true', hidden: true })
@@ -131,14 +133,14 @@ function contactForm() {
   })
   state.id = 'contact-status-text'
   form.append(
-    el('h2', { class: 'section-title' }, words('Зворотний зв’язок', 'Feedback')),
-    noticeBox,
-    field(words('Ім’я', 'Name'), fields.name),
-    field('Email', fields.email),
-    field(words('Телефон (необов’язково)', 'Phone (optional)'), fields.phone),
+    el('h2', { class: 'headline-md' }, words('Контакти та відгуки', 'Contact & Feedback')),
+    field(words('Ваша електронна пошта', 'Your Email'), fields.email),
+    el('div', { class: 'field-grid contact-details' },
+      field(words('Ім’я', 'Name'), fields.name),
+      field(words('Телефон (необов’язково)', 'Phone (optional)'), fields.phone)),
     field(words('Повідомлення', 'Message'), fields.message),
     honeypot, el('label', { class: 'check-label', for: 'contact-consent' }, fields.consent, consentLabel),
-    state, el('div', { class: 'actions' }, submit, copy, download))
+    state, el('div', { class: 'actions' }, submit, copy, download), noticeBox)
   updateMode()
   if (sendInProgress) void sendInProgress.then(result => {
     updateMode()
@@ -160,20 +162,30 @@ function contactForm() {
 }
 
 export function render(main) {
-  main.append(pageIntro(words('Про проєкт і контакти', 'About and contact'),
-    words('IdeaCourt допомагає побачити, з чим погоджуються різні аналітичні ролі та де потрібні докази.',
-      'IdeaCourt shows where analytical roles agree and where an idea still needs evidence.')),
-  el('div', { class: 'about-layout' },
+  main.append(el('div', { class: 'about-layout' },
     el('section', { class: 'about-copy stack' },
-      el('h2', { class: 'section-title' }, words('Межі оцінювання', 'Limits of assessment')),
-      el('p', { class: 'muted' }, words('Ролі умовні. Бал є орієнтиром для порівняння аргументів, а не гарантією результату.',
-        'The roles are fictional. The score helps compare arguments and offers no guarantee of outcomes.')),
-      el('p', { class: 'muted' }, words('Пошук у вебі вимкнено. Зовнішні твердження без доступних підтверджень позначаються неперевіреними.',
-        'Web search is disabled. External claims without available evidence are marked unverified.')),
-      el('h2', { class: 'section-title mt-3' }, words('Приватність', 'Privacy')),
-      el('p', { class: 'muted' }, words('Демо працює з готовими прикладами. Історія справ зберігається у браузері на цьому пристрої та може бути видалена.',
-        'The demo uses prepared examples. Case history stays in this browser and can be deleted.')),
-      el('p', { class: 'muted' }, words('У режимі Live текст передається Gemini. Використовуйте матеріали без персональних чи конфіденційних даних.',
-        'Live mode sends the text to Gemini. Use material that contains no personal or confidential information.'))),
+      el('div', { class: 'about-topics' },
+        el('div', { class: 'about-intro' },
+          el('h1', { class: 'page-title' },
+            el('span', { class: 'only-desktop' }, words('Про IdeaCourt', 'About IdeaCourt')),
+            el('span', { class: 'only-mobile' }, words('Обмеження та приватність', 'Limitations & Privacy'))),
+          el('p', { class: 'only-desktop muted' }, words('IdeaCourt допомагає перевірити ідею з різних аналітичних перспектив, перш ніж вкладати в неї час або кошти.',
+            'IdeaCourt is an analytical idea-testing tool that uses structured courtroom roles to surface blind spots before you invest time or capital.'))),
+        el('div', { class: 'card about-notes' },
+          el('h2', { class: 'only-desktop text-title-md' }, words('Обмеження та приватність', 'Limitations & Privacy')),
+          el('p', { class: 'only-mobile text-body-sm muted' }, words(
+            'Вердикти є симуляціями ШІ. Демо запускається вручну. Live передає текст Gemini, історія зберігається в браузері. Пошук у вебі вимкнено.',
+            'Verdicts are AI simulations. Demo starts manually. Live sends text to Gemini. History stays in this browser. Web search is off.')),
+          el('ul', { class: 'only-desktop text-body-sm muted' },
+            el('li', {}, words('Вердикти є симуляціями ШІ й не є юридичною, податковою чи інвестиційною консультацією.',
+              'Verdicts are structured AI simulations and do not constitute legal, tax, or investment advice.')),
+            el('li', {}, words('Історія зберігається в цьому браузері. У режимі Live текст передається Gemini. Не вводьте конфіденційних даних.',
+              'History stays in this browser. Live mode sends the text to Gemini. Leave out confidential information.')),
+            el('li', {}, words('Демо запускається вручну на готових прикладах. Пошук у вебі вимкнено, тому твердження без підтверджень позначаються неперевіреними.',
+              'Demo uses prepared examples and starts manually. Web search is off, so claims without evidence are marked unverified.'))))),
+      el('div', { class: 'card about-notes only-desktop' },
+        el('h2', { class: 'text-title-md' }, words('Тема й мова', 'Theme & Language')),
+        el('p', { class: 'text-body-sm muted' }, words('У меню можна перемкнути світлу й темну тему, а також українську й англійську мови.',
+          'Use the navigation controls to switch between dark and light or between Ukrainian and English.')))),
     contactForm()))
 }

@@ -40,10 +40,10 @@ export function renderTranscript(result, data, { onView, openRoles = new Set() }
   }
   const judge = getRole(data, 'judge')
   return el('section', {
-    class: 'stack', 'aria-label': words('Стрічка засідання', 'Trial transcript'),
+    class: 'stack trial-transcript', 'aria-label': words('Стрічка засідання', 'Trial transcript'),
     'data-testid': result.verdict ? null : 'trial-partial',
   },
-    el('h2', { class: 'section-title' }, words('Стрічка засідання', 'Trial transcript')),
+    el('h2', { class: 'text-title-md transcript-title' }, words('Стенограма', 'Transcript')),
     result.verdict ? null : el('p', { class: 'meta' },
       words('Показано отримані виступи. Вердикт ще не сформовано.', 'Available statements are shown here. The verdict is pending.')),
     el('div', { class: 'speech-list' }, result.speeches.map(speechCard),
@@ -66,9 +66,9 @@ function resultItems(result) {
     [words('Що знизило бал', 'What lowered the score'), v.scoreReducingFactors ?? []],
     [words('Рішення щодо заперечень', 'Objection resolutions'), v.objectionResolutions.map(item => item.resolution)],
   ]
-  return el('div', { class: 'cards result-items' },
+  return el('div', { class: 'stack result-items' },
     fields.filter(([, items]) => items.length).map(([label, items]) =>
-      el('section', { class: 'card stack' },
+      el('section', {},
         el('h3', {}, label),
         el('ul', { class: 'list-disc pl-4 space-y-1 breakable' }, items.map(item => el('li', {}, item))))))
 }
@@ -92,7 +92,9 @@ function criteriaCard(result, data) {
         el('td', {}, item.reason)))))
   void drawChart(chart, canvas, criteria.map(item => label(item.id)), criteria.map(item => item.score))
   return el('section', { class: 'card stack' },
-    el('h3', {}, words('Критерії оцінки', 'Scoring criteria')), chart, table)
+    el('h3', {}, words('Критерії оцінки', 'Evaluation Criteria')), table,
+    el('details', { class: 'verdict-chart' },
+      el('summary', { class: 'text-label-lg' }, words('Графік оцінок', 'Score chart')), chart))
 }
 
 function juryVotes(result) {
@@ -102,7 +104,7 @@ function juryVotes(result) {
     ['revise', words('Доопрацювати', 'Revise')],
     ['reject', words('Відхилити', 'Reject')],
   ]
-  return el('section', { class: 'card stack' },
+  return el('section', { class: 'stack' },
     el('h3', {}, words('Голоси присяжних', 'Jury votes')),
     el('dl', { class: 'stack' }, labels.map(([vote, label]) =>
       el('div', { class: 'flex justify-between gap-3 rule pt-2' },
@@ -118,22 +120,35 @@ export function renderResult(result, data, { onView, openRoles, appeal, storage 
   const status = notice('', null, { role: 'status' })
   const exportName = `ideacourt-${result.id.replace(/[^a-z0-9-]/giu, '').slice(0, 40)}`
   const label = words('Вердикт', 'Verdict')
-  return el('div', { class: 'section stack' },
-    renderTranscript(result, data, { onView, openRoles }),
-    el('section', {
-      class: 'stack section', id: 'verdict', 'data-testid': 'verdict', tabindex: '-1',
+  const tone = { approved: 'success', revise: 'warning', rejected: 'error' }[v.decision]
+  const actions = el('div', { class: 'actions verdict-actions' },
+    button(words('Копіювати', 'Copy'), { 'data-testid': 'verdict-copy', onclick: async () => {
+      const ok = await copyText(resultText(result, data))
+      status.dataset.tone = ok ? 'success' : 'warning'
+      status.textContent = ok ? words('Вердикт скопійовано.', 'Verdict copied.')
+        : words('Копіювання недоступне. Використайте експорт.', 'Copying is unavailable. Use an export instead.')
+    } }),
+    button('TXT', { 'aria-label': words('Зберегти TXT', 'Download TXT'), 'data-testid': 'verdict-txt',
+      onclick: () => downloadText(resultText(result, data), `${exportName}.txt`) }),
+    button('MD', { 'aria-label': words('Зберегти Markdown', 'Download Markdown'), 'data-testid': 'verdict-md',
+      onclick: () => downloadText(resultText(result, data, true), `${exportName}.md`, 'text/markdown;charset=utf-8') }),
+    button(words('Подати апеляцію', 'Appeal'), { class: 'primary', 'data-testid': 'verdict-appeal', onclick: appeal }))
+  return el('section', {
+      class: 'stack verdict-layout', id: 'verdict', 'data-testid': 'verdict', tabindex: '-1',
       'aria-labelledby': 'verdict-heading',
     },
-    el('div', { class: 'card stack' },
+    el('div', { class: 'card stack verdict-banner' },
       el('div', { class: 'verdict-head' },
-        el('div', { class: 'stack' },
+        el('div', { class: 'verdict-summary' },
           el('div', { class: 'actions' },
-            badge(sourceLabel(result.source), demo ? 'warning' : 'success'),
-            badge(modeLabel(result.mode)), badge(decisionLabel(v.decision))),
-          el('h2', { class: 'section-title', id: 'verdict-heading' }, label)),
-        el('p', { class: 'score mono', 'aria-label': words(`Бал: ${v.score} зі 100`, `Score: ${v.score} out of 100`) },
-          el('strong', {}, v.score), '/100')),
-      el('p', { class: 'breakable' }, v.summary),
+            badge(decisionLabel(v.decision), tone), badge(sourceLabel(result.source), demo ? 'warning' : null),
+            badge(modeLabel(result.mode))),
+          el('h2', { class: 'page-title', id: 'verdict-heading' }, label),
+          el('p', { class: 'breakable' }, v.summary)),
+        el('div', { class: 'verdict-score' },
+          el('p', { class: 'score', 'aria-label': words(`Бал: ${v.score} зі 100`, `Score: ${v.score} out of 100`) },
+            `${v.score}/100`), actions)),
+      status,
       el('p', { class: 'muted breakable' }, v.decisionReason),
       el('p', { class: 'meta' }, words(
         'Бал є орієнтовною оцінкою за критеріями і не вимірює ймовірність успіху.',
@@ -141,15 +156,15 @@ export function renderResult(result, data, { onView, openRoles, appeal, storage 
       el('div', { class: 'rule pt-3 stack' },
         el('p', { class: 'meta' }, `${words('Впевненість', 'Confidence')}: ${confidenceLabel(v.confidence)} · ${dateLabel(result.createdAt)}`),
         result.model ? el('p', { class: 'meta breakable' }, `${words('Модель', 'Model')}: ${result.model}`) : null,
-        demo ? notice(words('Демо використовує підготовлений результат без викликів ШІ.', 'Demo uses a prepared result with no AI calls.'), 'warning') : null,
+        demo ? el('p', { class: 'meta' }, words('Демо використовує підготовлений результат без викликів ШІ.', 'Demo uses a prepared result with no AI calls.')) : null,
         result.parentCaseId ? el('p', { class: 'meta' }, findCase(result.parentCaseId)
           ? el('a', { class: 'underline', href: caseHref('case', result.parentCaseId) }, words('Попередня справа', 'Previous case'))
           : words('Попередня справа недоступна в історії.', 'The previous case is unavailable in history.')) : null)),
-    el('div', { class: 'verdict-panels' }, criteriaCard(result, data), juryVotes(result)),
-    resultItems(result),
-    el('section', { class: 'card stack' },
-      el('h3', {}, words('Покращена ідея', 'Improved idea')),
-      el('p', { class: 'pre-wrap' }, v.improvedIdea)),
+    el('div', { class: 'verdict-panels' }, criteriaCard(result, data),
+      el('section', { class: 'card stack' },
+        el('h3', {}, words('Покращена ідея та наступні кроки', 'Improved Idea & Next Steps')),
+        el('p', { class: 'pre-wrap' }, v.improvedIdea),
+        resultItems(result), juryVotes(result))),
     sources.length ? el('section', { class: 'card stack' },
       el('h3', {}, words('Перевірені джерела', 'Verified sources')),
       el('ul', { class: 'list-disc pl-4' }, sources.map(source => el('li', {},
@@ -157,19 +172,5 @@ export function renderResult(result, data, { onView, openRoles, appeal, storage 
       : el('p', { class: 'meta' }, words('Підтверджених зовнішніх джерел немає.', 'No verified external sources.')),
     storage && storage !== 'ok' ? notice(words('Вердикт не збережено в історії. Його можна експортувати звідси.',
       'The verdict was not saved to history. You can export it here.'), 'warning') : null,
-    el('div', { class: 'card stack' },
-      el('h3', {}, words('Дії з вердиктом', 'Verdict actions')),
-      el('div', { class: 'actions' },
-        button(words('Копіювати', 'Copy'), { 'data-testid': 'verdict-copy', onclick: async () => {
-          const ok = await copyText(resultText(result, data))
-          status.dataset.tone = ok ? 'success' : 'warning'
-          status.textContent = ok ? words('Вердикт скопійовано.', 'Verdict copied.')
-            : words('Копіювання недоступне. Використайте експорт.', 'Copying is unavailable. Use an export instead.')
-        } }),
-        button('TXT', { 'aria-label': words('Зберегти TXT', 'Download TXT'), 'data-testid': 'verdict-txt',
-          onclick: () => downloadText(resultText(result, data), `${exportName}.txt`) }),
-        button('MD', { 'aria-label': words('Зберегти Markdown', 'Download Markdown'), 'data-testid': 'verdict-md',
-          onclick: () => downloadText(resultText(result, data, true), `${exportName}.md`, 'text/markdown;charset=utf-8') }),
-        button(words('Подати апеляцію', 'Appeal'), { class: 'primary', 'data-testid': 'verdict-appeal', onclick: appeal })),
-      status)))
+    renderTranscript(result, data, { onView, openRoles }))
 }

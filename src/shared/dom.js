@@ -11,6 +11,8 @@ const shapes = {
   activity: 'M3 12h4l2-5 4 10 2-5h6',
   edit: 'M4 6h8M4 11h7M4 16h4m11-9 2 2-8 8-3 1 1-3 8-8Z',
   menu: 'M4 6h16M4 12h16M4 18h16',
+  contrast: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z M12 3v18m3-16.5v15m3-12.5v10',
+  search: 'M14.5 14.5 20 20m-3.5-9.5a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z',
 }
 
 export function icon(name, className = 'icon') {
@@ -19,8 +21,10 @@ export function icon(name, className = 'icon') {
   svg.setAttribute('fill', 'none')
   svg.setAttribute('stroke', 'currentColor')
   svg.setAttribute('stroke-width', '1.5')
-  svg.setAttribute('stroke-linecap', 'round')
-  svg.setAttribute('stroke-linejoin', 'round')
+  if (!roleSymbols[name] || className.includes('brand-icon')) {
+    svg.setAttribute('stroke-linecap', 'round')
+    svg.setAttribute('stroke-linejoin', 'round')
+  }
   svg.setAttribute('aria-hidden', 'true')
   svg.setAttribute('focusable', 'false')
   svg.setAttribute('class', className)
@@ -30,6 +34,10 @@ export function icon(name, className = 'icon') {
     svg.append(element)
   }
   return svg
+}
+
+export function roleSymbol(id, className = '') {
+  return el('span', { class: `role-symbol ${className}` }, icon(id, id === 'judge' && className === 'brand-mark' ? 'icon brand-icon' : 'icon'))
 }
 
 export function el(tag, options = {}, ...children) {

@@ -1,4 +1,4 @@
-// Geometry from reference/stitch/developer_handoff_ideacourt_future_tribunal.md.
+// Geometry from reference/stitch/screens/meet_the_jury_desktop.html.
 const path = d => ['path', { d }]
 const circle = (cx, cy, r) => ['circle', { cx, cy, r }]
 const rect = (x, y, width, height, rx) => ['rect', { x, y, width, height, ...(rx ? { rx } : {}) }]
@@ -13,7 +13,7 @@ export const roleSymbols = {
   user: [circle(12, 8, 4), path('M5 20a7 7 0 0114 0')],
   critic: [circle(12, 12, 9), path('M9.5 9a2.5 2.5 0 015 0c0 1.5-2.5 2-2.5 4M12 17h.01')],
   visionary: [path('M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z')],
-  realist: [rect(4, 4, 16, 16), path('M4 12h16M12 4v16')],
+  realist: [rect(4, 4, 16, 16, 1), path('M4 12h16M12 4v16')],
   psychologist: [path('M21 12a8 8 0 01-8 8H5l-2 2V12a8 8 0 0118 0zM8 12h8')],
   competitor: [path('M16 3h5v5M8 3H3v5M21 3l-7 7M3 3l7 7M12 10v11')],
 }

@@ -1,10 +1,10 @@
 import {
-  DETAILED_STEPS, JUROR_IDS, MAX_INPUT_CHARS, MAX_PARENT_CHARS, MIN_INPUT_CHARS, MODES,
+  JUROR_IDS, MAX_INPUT_CHARS, MAX_PARENT_CHARS, MIN_INPUT_CHARS, MODES,
   charCount, inferCategory, selectJury, validateTrialInput,
 } from '../../shared/contracts.js'
 import { getCategory, getRole } from '../shared/catalog.js'
-import { exampleCards, tribunal } from '../shared/components.js'
-import { button, el, field, notice, pageIntro, section } from '../shared/dom.js'
+import { exampleCards, hearingRoles } from '../shared/components.js'
+import { badge, button, el, field, notice } from '../shared/dom.js'
 import { findCase, saveCase } from '../shared/history.js'
 import { takeHomeSetup } from '../shared/home-setup.js'
 import { createLiveTrial } from '../shared/live-trial.js'
@@ -67,7 +67,14 @@ function initialize(data) {
     if (example) useExample(example)
     else if (query.get('setup') === 'home') {
       const draft = takeHomeSetup()
-      if (draft) Object.assign(state, draft)
+      if (draft) {
+        const example = data.examples.find(item => item.id === draft.exampleId && item.text[language()] === draft.text)
+        Object.assign(state, { text: draft.text, mode: draft.mode, manual: draft.manual })
+        if (example) {
+          useExample(example)
+          state.manual = draft.manual
+        }
+      }
       history.replaceState(null, '', '/courtroom.html')
     }
   }
@@ -98,16 +105,6 @@ function canUseDemo() {
     && caseCategory() === state.example.category
     && sameJury(state.jury, selectJury(caseCategory(), state.mode))
     && state.action !== 'appeal'
-}
-
-function stepLabel(step) {
-  return {
-    quick: words('Усі ролі', 'All roles'),
-    prosecutor: words('Прокурор', 'Prosecutor'),
-    defense: words('Адвокат', 'Defense attorney'),
-    jury: words('Колегія присяжних', 'Jury panel'),
-    judge: words('Суддя', 'Judge'),
-  }[step]
 }
 
 function statusText({ key, source }) {
@@ -342,15 +339,14 @@ export function render(main, data) {
   const retryDelay = retry ? retry.availableAt - Date.now() : 0
   const status = state.status
     ? notice(statusText(state.status), statusTone(state.status.key), {
+      class: busy || state.result ? 'sr-only' : 'notice breakable',
       id: 'trial-status', 'data-testid': 'trial-status', role: 'status', tabindex: '-1',
     })
     : notice('', null, { id: 'trial-status', 'data-testid': 'trial-status', role: 'status', tabindex: '-1' })
-  if (state.status?.key === 'complete') {
-    status.replaceChildren(status.textContent, ' ', el('a', { href: '#verdict', class: 'underline' }, words('До вердикту', 'Go to verdict')))
-  } else if (!busy && state.progress) {
+  if (!state.result && !busy && state.progress) {
     status.append(' ', el('a', { href: '#trial-examples', class: 'underline' }, words('До готових прикладів', 'Browse prepared examples')))
   }
-  const retryControls = retry ? el('div', { class: 'stack' },
+  const retryControls = retry ? el('div', { class: 'trial-recovery stack' },
     el('div', { class: 'actions' },
       button(words('Повторити цей етап', 'Retry this step'), {
         class: 'primary', id: 'trial-retry-step', 'data-testid': 'trial-retry-step', disabled: retryDelay > 0,
@@ -361,7 +357,7 @@ export function render(main, data) {
       `Повтор стане доступним о ${new Intl.DateTimeFormat('uk', { timeStyle: 'medium' }).format(retry.availableAt)}.`,
       `Retry becomes available at ${new Intl.DateTimeFormat('en', { timeStyle: 'medium' }).format(retry.availableAt)}.`)) : null) : null
   const textarea = el('textarea', {
-    class: 'input', id: 'case-text', rows: 7, required: true, disabled: locked,
+    class: 'input', id: 'case-text', rows: 4, required: true, disabled: locked,
     'aria-describedby': 'case-text-hint case-text-count',
     placeholder: words('Опишіть ідею або вставте твердження, яке варто перевірити…',
       'Describe an idea or paste a claim you want to examine…'),
@@ -381,9 +377,11 @@ export function render(main, data) {
   const categoryInfo = el('p', { class: 'meta', id: 'trial-category-info' })
   category.setAttribute('aria-describedby', categoryInfo.id)
   const jury = el('div', { class: 'jury-picker' })
-  const stage = el('div', { class: 'stack' })
+  const stage = el('div')
   const demoHint = el('p', { class: 'meta' })
   const examplePanel = el('div')
+  const juryLabel = el('span', { class: 'text-label-sm muted' })
+  const juryCount = el('output', { id: 'trial-jury-count', class: 'input jury-count', for: 'trial-mode' })
   const demo = button(words('Запустити демо', 'Run demo'), {
     class: !state.config?.liveEnabled ? 'primary' : '', 'data-testid': 'trial-demo', onclick: () => void run('demo'),
   })
@@ -402,11 +400,10 @@ export function render(main, data) {
   })
 
   function drawStage() {
-    const activeRole = busy && state.progress?.step !== 'quick' ? state.progress?.step : null
-    stage.replaceChildren(tribunal(data, {
-      state: state.result ? 'complete' : busy || state.partial ? 'waiting' : null,
-      jury: state.result?.juryIds ?? state.jury, viewer: state.viewer,
-      activeRole, completedRoles: state.partial?.speeches.map(speech => speech.roleId),
+    if (!duringHearing) return
+    stage.replaceChildren(hearingRoles(data, {
+      jury: state.jury, viewer: state.viewer, activeRole: busy ? state.progress?.step : null,
+      speeches: state.partial?.speeches ?? [], running: busy,
     }))
   }
 
@@ -418,36 +415,35 @@ export function render(main, data) {
     drawStage()
   }
 
-  function showProgress() {
-    if (!state.progress) return null
-    const { step, completed, total } = state.progress
-    const steps = total === 1 ? ['quick'] : DETAILED_STEPS
+  function showProgress(cancelButton) {
+    const { step, completed, total } = state.progress ?? { step: 'quick', completed: 0, total: 1 }
+    const steps = total === 1
+      ? [words('ВВЕДЕННЯ', 'INPUT'), words('СЛУХАННЯ', 'HEARING'), words('ВЕРДИКТ', 'VERDICT')]
+      : [words('ВВЕДЕННЯ', 'INPUT'), words('ПЕРЕХРЕСНИЙ РОЗГЛЯД', 'CROSS-EXAMINATION'),
+        words('ГОЛОСУВАННЯ', 'JURY VOTE'), words('ВЕРДИКТ', 'VERDICT')]
+    const active = ({ jury: 2, judge: 3 })[step] ?? 1
     const countLabel = words(`Завершено етапів: ${completed} з ${total}`, `Steps completed: ${completed} of ${total}`)
-    const elapsed = el('span', { class: 'meta mono', 'data-testid': 'trial-elapsed' })
+    const elapsed = el('span', { class: 'text-label-sm tabular-nums', 'data-testid': 'trial-elapsed' })
     function updateElapsed() {
       const totalMs = state.liveElapsedMs + (state.liveStartedAt === null ? 0 : performance.now() - state.liveStartedAt)
       const seconds = Math.floor(totalMs / 1000)
-      const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-      elapsed.textContent = words(`Тривалість ${time}`, `Elapsed ${time}`)
+      const time = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
+      elapsed.replaceChildren(el('span', { class: 'sr-only' }, words('Тривалість ', 'Elapsed ')), time)
     }
     updateElapsed()
     if (state.liveStartedAt !== null) elapsedTimer = setInterval(updateElapsed, 1000)
-    return el('section', { class: 'card stack', 'data-testid': 'trial-progress', 'data-step': step },
-      el('div', { class: 'flex flex-wrap items-baseline justify-between gap-2' },
-        el('h2', { class: 'section-title' }, words('Етапи Live', 'Live steps')), elapsed),
+    return el('section', { class: 'card hearing-progress', 'data-testid': 'trial-progress', 'data-step': step },
       el('ol', { class: 'step-list', 'aria-label': words('Порядок етапів', 'Step order') },
-        steps.map((item, index) => el('li', {
-          'aria-current': busy && item === step ? 'step' : null,
-        }, index < completed ? '✓ ' : '', stepLabel(item)))),
-      busy ? el('div', { class: 'flex items-center justify-between gap-3' },
-        el('p', { class: 'meta' }, stepLabel(step)),
-        el('span', { class: 'meta mono' }, `${completed + 1} / ${total}`))
-        : el('p', { class: 'meta' }, countLabel),
-      el('progress', { class: 'w-full accent-accent', max: total, value: completed, 'aria-label': countLabel }))
+        steps.map((label, index) => el('li', {
+          class: 'text-label-sm', 'aria-current': index === active ? 'step' : null,
+          'data-done': index < active ? 'true' : null,
+        }, `0${index + 1}. ${label}`, index < active ? ' ✓' : index === active && busy ? ' ●' : ''))),
+      el('div', { class: 'hearing-progress-controls' }, state.progress ? elapsed : null, cancelButton),
+      el('progress', { class: 'sr-only', max: total, value: completed, 'aria-label': countLabel }))
   }
 
   function drawExamples() {
-    examplePanel.replaceChildren(exampleCards(data, {
+    examplePanel.replaceChildren(exampleCards(data, { chips: true,
       selected: state.example?.id,
       onSelect: example => {
         if (busy) return
@@ -494,6 +490,8 @@ export function render(main, data) {
     hint.textContent = invalid ? statusText({ key: 'INVALID_INPUT' })
       : words('30–6000 символів без вкладень.', '30–6,000 characters. No attachments.')
     count.textContent = `${length} / ${MAX_INPUT_CHARS}`
+    juryLabel.textContent = state.manual ? words('ВРУЧНУ', 'MANUAL') : words('АВТОДОБІР', 'AUTO')
+    juryCount.textContent = words(`${state.jury.length} присяжних`, `${state.jury.length} Jurors`)
     modeInfo.textContent = state.mode === 'quick'
       ? words('3 присяжних · 1 виклик, ролі генеруються разом.', '3 jurors · 1 call generates all roles together.')
       : words('4 присяжних · 4 виклики. Думки присяжних формуються одним запитом і можуть бути взаємозалежними.',
@@ -568,48 +566,50 @@ export function render(main, data) {
   }
 
   const form = el('form', {
-    class: 'card stack', id: 'trial-form', novalidate: true,
+    class: 'card stack trial-form', id: 'trial-form', novalidate: true,
     onsubmit: event => { event.preventDefault(); void run('live') },
   },
+  el('h2', { class: 'headline-md' }, words('Підготовка до слухання', 'Pre-Trial Setup')),
   state.action ? notice(state.action === 'appeal'
     ? words('Апеляція. Доповніть вихідний текст або уточніть аргументи. Попередню справу буде збережено.',
       'Appeal. Expand the original text or clarify its arguments. The previous case will be preserved.')
     : words('Повторний розгляд створить нову справу.', 'A retry creates a new case.'), 'warning') : null,
   el('div', { class: 'field' },
-    el('div', { class: 'field-head' }, el('label', { for: textarea.id }, words('Текст справи', 'Case text')), count),
+    el('div', { class: 'field-head' }, el('label', { for: textarea.id }, words('Опис ідеї', 'Idea Statement')), count),
     textarea, hint),
-  el('div', { class: 'field-grid' },
-    field(words('Режим', 'Mode'), mode, modeInfo), field(words('Категорія', 'Category'), category, categoryInfo)),
-  el('fieldset', { class: 'stack rule pt-3' },
-    el('legend', { class: 'pt-2' }, words('Склад присяжних', 'Selected jury')),
-    jury, el('div', {}, resetJury)),
+  el('div', { class: 'field-grid court-fields' },
+    field(words('Режим', 'Mode'), mode, modeInfo), field(words('Категорія', 'Category'), category, categoryInfo),
+    field(words('Кількість присяжних', 'Juror Count'), juryCount)),
   liveFields,
-  el('div', { class: 'actions court-actions' }, demo, live),
-  demoHint, duringHearing ? null : status, duringHearing ? null : retryControls)
+  el('div', { class: 'court-form-footer' },
+    demoHint, el('div', { class: 'actions' }, demo, live)))
+  const juryPanel = el('aside', { class: 'card stack court-jury' },
+    el('div', { class: 'jury-panel-head' },
+      el('h2', { class: 'text-title-md' }, words('Добір присяжних', 'Jury Selection')), juryLabel),
+    jury, el('div', {}, resetJury))
+  const setupPanel = el('div', { class: 'court-layout' }, form, juryPanel)
 
   drawExamples()
   drawJury()
   update()
-  const stagePanel = el('aside', { class: 'stack', 'aria-label': words('Перебіг засідання', 'Trial progress') },
-    showProgress(),
-    duringHearing ? status : null, duringHearing ? retryControls : null,
-    busy ? el('div', { class: 'actions' }, button(words('Скасувати', 'Cancel'), {
-      class: 'danger', 'data-testid': 'trial-cancel', onclick: cancel,
-    })) : null,
-    stage,
-    el('p', { class: 'meta' }, words('Пошук у вебі вимкнено. Зовнішні твердження без доказів позначаються неперевіреними.',
-      'Web search is disabled. External claims without evidence are marked unverified.')))
-  const transcriptPanel = duringHearing ? el('div', { class: 'hearing-transcript' },
+  const cancelButton = busy ? button(words('Скасувати', 'Cancel'), {
+    class: 'court-cancel', 'data-testid': 'trial-cancel', onclick: cancel,
+  }) : null
+  const transcriptPanel = duringHearing ? el('aside', { class: 'card hearing-transcript' },
     state.partial ? renderTranscript(state.partial, data, { onView: viewSpeech, openRoles: state.openRoles })
-      : el('div', { class: 'card stack', role: 'status' },
+      : el('div', { class: 'stack', role: 'status' },
+        el('h2', { class: 'text-title-md' }, words('Стенограма', 'Transcript')),
         el('p', {}, words('Очікуємо перший виступ.', 'Waiting for the first statement.')),
         el('div', { class: 'loading-lines', 'aria-hidden': 'true' }, el('span'), el('span'), el('span')))) : null
-  main.append(pageIntro(words('Зала суду', 'Courtroom'),
-    words('Опишіть справу, підберіть склад і перегляньте аргументи та висновок судді.',
-      'Describe the case, choose a jury, and review the arguments and judge’s verdict.')),
-  duringHearing ? el('div', { class: 'court-layout is-hearing' }, stagePanel, transcriptPanel)
-    : el('div', { class: 'court-layout' }, form, stagePanel))
-  if (duringHearing) main.append(form)
+  const source = state.result?.source ?? state.status?.source
+  main.append(el('div', { class: 'court-heading' },
+    el('h1', { class: 'text-title-md' }, words('Зала суду', 'Courtroom')),
+    el('div', { class: 'actions' },
+      source ? badge(source === 'demo' ? words('ДЕМО-РЕЖИМ', 'DEMO MODE') : 'LIVE', source === 'demo' ? 'warning' : null) : null,
+      state.result ? el('span', { class: 'text-label-sm breakable' }, words(`Справа #${state.result.id}`, `Case #${state.result.id}`)) : null)),
+  status)
+  if (retryControls) main.append(retryControls)
+  if (duringHearing) main.append(showProgress(cancelButton), el('div', { class: 'court-layout is-hearing' }, stage, transcriptPanel))
   if (state.result) {
     main.append(renderResult(state.result, data, {
       storage: state.storage,
@@ -622,7 +622,11 @@ export function render(main, data) {
       },
     }))
   }
-  const examples = section(words('Готові приклади', 'Prepared examples'), examplePanel)
-  examples.id = 'trial-examples'
-  main.append(examples)
+  if (!duringHearing && !state.result) main.append(setupPanel)
+  if (state.result) main.append(el('details', { class: 'court-edit' },
+    el('summary', { class: 'text-label-lg' }, words('Підготувати нове слухання', 'Set up another hearing')), setupPanel))
+  if (!busy) main.append(el('section', { class: 'trial-examples', id: 'trial-examples' },
+    el('h2', { class: 'text-title-md' }, words('Готові приклади', 'Prepared examples')), examplePanel))
+  main.append(el('p', { class: 'meta' }, words('Пошук у вебі вимкнено. Зовнішні твердження без доказів позначаються неперевіреними.',
+    'Web search is disabled. External claims without evidence are marked unverified.')))
 }
