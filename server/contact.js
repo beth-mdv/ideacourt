@@ -21,6 +21,18 @@ function error(code, status, headers) {
   return jsonResponse({ status: 'error', code }, status, headers)
 }
 
+function contactRejection(upstream) {
+  if (upstream.status === 429) {
+    const value = upstream.headers.get('retry-after')
+    const delay = /^\d{1,8}$/.test(value ?? '') ? value : null
+    const date = delay === null && value ? Date.parse(value) : NaN
+    const retryAfter = delay ?? (Number.isFinite(date) ? new Date(date).toUTCString() : null)
+    return error('CONTACT_RATE_LIMIT', 429, retryAfter ? { 'Retry-After': retryAfter } : undefined)
+  }
+  if (upstream.status === 400 || upstream.status === 422) return error('CONTACT_REJECTED', 422)
+  return error('CONTACT_FAILED', 502)
+}
+
 export function createContactHandler({ env = process.env, local = false, fetchRequest = globalThis.fetch } = {}) {
   return async function contact(request) {
     const config = configuredContact(request, env, local)
@@ -52,11 +64,12 @@ export function createContactHandler({ env = process.env, local = false, fetchRe
       })
       if (!upstream.ok || !upstream.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
         await upstream.body?.cancel().catch(() => {})
-        return upstream.status === 429 ? error('CONTACT_RATE_LIMIT', 429) : error('CONTACT_FAILED', 502)
+        return contactRejection(upstream)
       }
       const confirmation = await readJson(upstream, BODY_LIMIT, signal, 'CONTACT_FAILED')
       if (!confirmation || typeof confirmation !== 'object' || Array.isArray(confirmation)
-        || confirmation.ok !== true || confirmation.error || confirmation.errors?.length) {
+        || confirmation.ok !== true || confirmation.error
+        || (confirmation.errors != null && (!Array.isArray(confirmation.errors) || confirmation.errors.length > 0))) {
         return error('CONTACT_FAILED', 502)
       }
       return jsonResponse({ status: 'accepted' })

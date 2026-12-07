@@ -2,8 +2,8 @@
 ## Поточний стан
 
 - TSK05–07 — реалізовано на наявному MVP. Збережено п’ять маршрутів та дизайн, оновлено клієнт і сервер для 1/4 JSON-викликів.
-- TSK08 — підставна інтеграція і контактний адаптер готові. Реальний Gemini smoke і квитанція Formspree очікують власницю.
-- TSK09–10 — виконано локальні перевірки, результати в `evidence/qa/`. Повний CI та Lighthouse ще попереду.
+- TSK08 — Quick пройшов на реальному Gemini. Detailed заблоковано відхиленою відповіддю на етапі адвоката та зовнішнім 503 у відновлювальному запуску. Formspree прийняв тест, підтвердження листа очікує власницю. [Докази](../evidence/qa/provider-contact-recheck-2026-12-07.md)
+- TSK09–10 — готово до незалежного локального аудиту в Antigravity. 53 тести й збірка пройшли. Запуск штатного Playwright заблоковано `spawn EPERM`. Повний Detailed, CI та Lighthouse залишаються відкритими.
 - TSK11 — блоковано до Gate C. TSK12 — [нотатки для захисту](21_ORAL_DEFENSE.md) готові, академічний звіт з фактичними URL залежить від релізу.
 
 Time boxes are estimates, not guarantees; one primary coder, limited parallelism. Status initially TODO. Scope freeze after gates; optional search only after core. User approvals A/B/C are real, not simulated.

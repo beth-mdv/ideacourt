@@ -58,4 +58,42 @@ describe('optional contact delivery', () => {
       expect((await response.json()).status).toBe('error')
     }
   })
+
+  it('returns a safe rejection for provider validation errors without echoing submitted details', async () => {
+    const provider = vi.fn()
+      .mockResolvedValueOnce(Response.json({ errors: [{ message: validForm.email }] }, { status: 400 }))
+      .mockResolvedValueOnce(Response.json({ errors: [{ message: validForm.message }] }, { status: 422 }))
+    const handler = createContactHandler({ local: true, env, fetchRequest: provider })
+    for (let i = 0; i < 2; i++) {
+      const response = await handler(post(validForm))
+      expect(response.status).toBe(422)
+      expect(await response.json()).toEqual({ status: 'error', code: 'CONTACT_REJECTED' })
+    }
+    expect(provider).toHaveBeenCalledTimes(2)
+  })
+
+  it('forwards a valid Retry-After without repeating a rate-limited post', async () => {
+    const provider = vi.fn().mockResolvedValue(new Response('Too many submissions', {
+      status: 429, headers: { 'Retry-After': '120' },
+    }))
+    const handler = createContactHandler({ local: true, env, fetchRequest: provider })
+    const response = await handler(post(validForm))
+    expect(response.status).toBe(429)
+    expect(response.headers.get('retry-after')).toBe('120')
+    expect(await response.json()).toEqual({ status: 'error', code: 'CONTACT_RATE_LIMIT' })
+    expect(provider).toHaveBeenCalledOnce()
+  })
+
+  it('fails closed on network errors and ambiguous confirmations', async () => {
+    const provider = vi.fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(Response.json({ ok: true, errors: { message: 'not accepted' } }))
+    const handler = createContactHandler({ local: true, env, fetchRequest: provider })
+    for (let i = 0; i < 2; i++) {
+      const response = await handler(post(validForm))
+      expect(response.status).toBe(502)
+      expect(await response.json()).toEqual({ status: 'error', code: 'CONTACT_FAILED' })
+    }
+    expect(provider).toHaveBeenCalledTimes(2)
+  })
 })

@@ -15,9 +15,9 @@ async function sendContact(payload) {
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(14000),
     })
-    const result = await response.json()
-    if (response.ok && result?.status === 'accepted') return 'accepted'
     if (response.status === 429) return 'limit'
+    if (response.status === 400 || response.status === 422) return 'rejected'
+    if (response.ok && (await response.json())?.status === 'accepted') return 'accepted'
     return 'failed'
   } catch {
     return 'failed'
@@ -52,6 +52,7 @@ function contactForm() {
     submit.textContent = sendInProgress ? words('Надсилання…', 'Sending…')
       : enabled ? words('Надіслати повідомлення', 'Send message') : words('Перевірити чернетку', 'Validate draft')
     submit.disabled = Boolean(sendInProgress)
+    submit.setAttribute('aria-busy', String(Boolean(sendInProgress)))
   }
 
   function showDelivery(result) {
@@ -60,7 +61,9 @@ function contactForm() {
       ? words('Сервіс прийняв повідомлення.', 'The service accepted the message.')
       : result === 'limit'
         ? words('Досягнуто ліміту доставки. Збережіть чернетку та спробуйте пізніше.', 'Delivery is rate-limited. Save the draft and try again later.')
-        : words('Приймання повідомлення не підтверджено. Чернетка доступна для збереження.', 'Message acceptance could not be confirmed. You can still save the draft.')
+        : result === 'rejected'
+          ? words('Форму відхилено. Перевірте поля або збережіть чернетку.', 'The form was rejected. Check the fields or save the draft.')
+          : words('Приймання повідомлення не підтверджено. Чернетка доступна для збереження.', 'Message acceptance could not be confirmed. You can still save the draft.')
   }
 
   function draftText() {
