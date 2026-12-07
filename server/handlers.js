@@ -78,6 +78,7 @@ export function createTrialHandler({
       const body = await readJson(request, MAX_STEP_REQUEST_BYTES, bodySignal, 'INVALID_INPUT', 'INPUT_TOO_LARGE')
       const { state, step, fingerprint } = prepareRequest(body, settings, now())
       const specification = prepareTrialStep(state, step)
+      specification.timeoutMs = settings.providerTimeoutMs ?? specification.timeoutMs
       if (!ledger) throw new TrialError('QUOTA_STATE_UNAVAILABLE')
       if (active) throw new TrialError('RATE_LIMIT', 1)
 

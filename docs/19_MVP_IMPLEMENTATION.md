@@ -11,6 +11,7 @@ Quick — один запит і три думки. Detailed — чотири JS
 ## Перевірки та реліз
 
 - [Виправлення незалежного аудиту та контрольні результати](24_QA_REMEDIATION.md)
+- [Контроль Detailed на Gemini 3.1 та фінальна локальна регресія](../evidence/qa/alternative-detailed-2026-12-07.md)
 - [Попередня перевірка Gemini та Formspree](../evidence/qa/provider-contact-recheck-2026-12-07.md)
 - [Точне налаштування локального ключа, smoke та контакту](20_LOCAL_LIVE.md)
 - [Нотатки для усного захисту](21_ORAL_DEFENSE.md)

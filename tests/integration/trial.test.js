@@ -3,7 +3,8 @@ import { mkdtempSync, rmdirSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { MAX_BODY_BYTES } from '../../shared/contracts.js'
+import { LIVE_CLIENT_STEP_TIMEOUT_MS, MAX_BODY_BYTES, MAX_LOCAL_PROVIDER_TIMEOUT_MS } from '../../shared/contracts.js'
+import { liveSettings } from '../../server/access.js'
 import { CONTINUATION_TTL_MS } from '../../server/continuation.js'
 import { TrialError } from '../../server/errors.js'
 import { configResponse, createTrialHandler, MAX_STEP_REQUEST_BYTES } from '../../server/handlers.js'
@@ -106,6 +107,31 @@ function handlerFor(generate, overrides = {}) {
   const ledger = createFileLedger({ filename, now: overrides.now })
   return createTrialHandler({ env, local: true, ledger, makeProvider: () => ({ generate }), ...overrides })
 }
+
+describe('local provider timeout', () => {
+  it('passes the configured 60-second deadline to generation with client headroom', async () => {
+    const deadline = vi.spyOn(AbortSignal, 'timeout')
+    try {
+      const handler = handlerFor(generateHearing, { env: { ...env, LOCAL_GEMINI_TIMEOUT_MS: '60000' } })
+      expect((await handler(trialRequest())).status).toBe(200)
+      expect(deadline).toHaveBeenCalledWith(60_000)
+      expect(LIVE_CLIENT_STEP_TIMEOUT_MS - MAX_LOCAL_PROVIDER_TIMEOUT_MS).toBe(15_000)
+    } finally {
+      deadline.mockRestore()
+    }
+  })
+
+  it('keeps the override local and fails closed on malformed or out-of-range values', () => {
+    for (const value of ['999', '60001', '6e4', 'Infinity', '-1']) {
+      expect(liveSettings({ ...env, LOCAL_GEMINI_TIMEOUT_MS: value }, { local: true })).toBeNull()
+    }
+    expect(liveSettings({ ...env, LOCAL_GEMINI_TIMEOUT_MS: '' }, { local: true }).providerTimeoutMs).toBeUndefined()
+    const cloud = { ...env, LOCAL_GEMINI_TIMEOUT_MS: '60000', LIVE_ALLOWED_ORIGIN: production,
+      LIVE_ALLOWED_COUNTRIES: 'UA', VERCEL: '1', VERCEL_ENV: 'production' }
+    expect(liveSettings(cloud, { distributed: true }).providerTimeoutMs).toBeUndefined()
+    expect(liveSettings(cloud)).toBeNull()
+  })
+})
 
 describe('Detailed Defense diagnostic contract', () => {
   const validDefense = () => speech('defense')

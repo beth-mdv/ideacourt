@@ -1,5 +1,5 @@
 import { isTrialResult, isTrialTranscript } from './result.js'
-import { DETAILED_STEPS } from '../../shared/contracts.js'
+import { DETAILED_STEPS, LIVE_CLIENT_STEP_TIMEOUT_MS } from '../../shared/contracts.js'
 
 const RECOVERABLE = new Set([
   'QUOTA_EXCEEDED', 'RATE_LIMIT', 'PROVIDER_UNAVAILABLE', 'TIMEOUT', 'NETWORK_ERROR', 'INVALID_PROVIDER_OUTPUT',
@@ -64,7 +64,7 @@ async function requestStep({ fetchTrial, request, code, signal, timeoutMs, now }
 export function createLiveTrial(input, {
   fetchTrial = globalThis.fetch,
   runId = globalThis.crypto.randomUUID(),
-  timeoutMs = 75_000,
+  timeoutMs = LIVE_CLIENT_STEP_TIMEOUT_MS,
   now = Date.now,
 } = {}) {
   const stages = input.mode === 'quick' ? ['quick'] : DETAILED_STEPS

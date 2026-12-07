@@ -2,7 +2,7 @@
 
 Потрібні Node.js 24, npm і ключ Gemini з підтвердженого проєкту Free Tier без Cloud Billing. Запускайте live лише з допустимого регіону та для повнолітніх користувачів. У ЄЕЗ, Швейцарії та Великій Британії Google вимагає платний сервіс для надання такого API-клієнта. [Умови Gemini API](https://aistudio.google.com/docs/terms)
 
-У робочій папці `<IDEACOURT_DIR>` ключ, код доступу й Formspree вже налаштовані. Під час повторної перевірки Quick пройшов, Detailed зупинився до вердикту. [Результати Gemini та Formspree](../evidence/qa/provider-contact-recheck-2026-12-07.md)
+У робочій папці `<IDEACOURT_DIR>` ключ, код доступу й Formspree вже налаштовані. Quick пройшов на 3.5. Контрольний Detailed на 3.1 зупинився на двох зовнішніх HTTP 503. Постійна локальна модель лишається `gemini-3.5-flash-lite`. [Останній live-прогін](../evidence/qa/alternative-detailed-2026-12-07.md) · [Formspree і попередній Quick](../evidence/qa/provider-contact-recheck-2026-12-07.md)
 
 ## Ключ та код доступу
 
@@ -21,6 +21,7 @@ notepad .env.local
 GEMINI_API_KEY=
 GEMINI_MODEL=gemini-3.5-flash-lite
 GEMINI_FALLBACK_MODEL=gemini-3.1-flash-lite
+LOCAL_GEMINI_TIMEOUT_MS=
 LIVE_ENABLED=true
 LIVE_ACCESS_CODE=
 LIVE_ALLOWED_ORIGIN=http://127.0.0.1:5173
@@ -28,6 +29,16 @@ SEARCH_ENABLED=false
 ```
 
 Це зразок полів, у файлі мають бути два заповнені секрети. За потреби вручну задайте `GEMINI_MODEL=gemini-3.1-flash-lite` і перезапустіть сервер. `GEMINI_FALLBACK_MODEL` документує альтернативу, автоматичного перемикання немає. Секрети, `.env.local` і `.ideacourt/` не додавайте до репозиторію чи архіву.
+
+`LOCAL_GEMINI_TIMEOUT_MS` приймає ціле значення від `1000` до `60000` мс. Порожнє або відсутнє значення зберігає типові 25 с для прокурора й 45 с для решти кроків та Quick. Невалідне значення вимикає локальний Live до виправлення налаштування. Браузер очікує до 75 с на кожен крок. Це дає до 15 с понад максимальний ліміт провайдера для HTTP-накладних витрат. Змінна діє тільки в локальному Live.
+
+Після відновлення доступності провайдера тимчасову перевірку можна запустити з PowerShell так. Перезапустіть попередній dev перед запуском. При закритті цього вікна PowerShell постійний `.env.local` залишиться джерелом налаштувань.
+
+```powershell
+$env:GEMINI_MODEL='gemini-3.1-flash-lite'
+$env:LOCAL_GEMINI_TIMEOUT_MS='60000'
+node --use-system-ca .\node_modules\vite\bin\vite.js
+```
 
 ## Контрольний live-прогін
 

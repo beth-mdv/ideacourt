@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
+import { MAX_LOCAL_PROVIDER_TIMEOUT_MS } from '../shared/contracts.js'
 import { TrialError } from './errors.js'
 
 export const SUPPORTED_MODEL = 'gemini-3.5-flash-lite'
@@ -41,10 +42,13 @@ export function liveSettings(env, { local = false, distributed = false } = {}) {
   const codeHash = credentialHash(env)
   const apiKey = env.GEMINI_API_KEY?.trim()
   const model = env.GEMINI_MODEL?.trim() || SUPPORTED_MODEL
+  const timeout = local ? env.LOCAL_GEMINI_TIMEOUT_MS?.trim() : undefined
+  const providerTimeoutMs = timeout ? Number(timeout) : undefined
+  if (timeout && (!/^\d{1,5}$/.test(timeout) || providerTimeoutMs < 1_000 || providerTimeoutMs > MAX_LOCAL_PROVIDER_TIMEOUT_MS)) return null
   if (!origin || (!local && !validCountries) || !codeHash || !apiKey
     || ![SUPPORTED_MODEL, ALTERNATIVE_MODEL].includes(model)) return null
 
-  return { origin, countries: new Set(countries), codeHash, apiKey, model, local }
+  return { origin, countries: new Set(countries), codeHash, apiKey, model, local, providerTimeoutMs }
 }
 
 export function isAllowedRegion(request, settings) {

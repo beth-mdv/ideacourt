@@ -22,10 +22,10 @@ npm run test:e2e
 
 Встановлений Microsoft Edge також можна використати для браузерних тестів. У PowerShell задайте `$env:IDEACOURT_BROWSER_CHANNEL='msedge'` і запустіть `npm run test:e2e`. Фікстури формуються командою `node scripts/generate-demo.js`.
 
-Див. [інструкцію для цього Windows-комп’ютера та ручну перевірку](docs/22_STITCH_LOCAL_HANDOFF.md), [загальне налаштування live](docs/20_LOCAL_LIVE.md), [стан MVP](docs/19_MVP_IMPLEMENTATION.md) і [нотатки до захисту](docs/21_ORAL_DEFENSE.md).
+Див. [локальний запуск Live](docs/20_LOCAL_LIVE.md), [стан MVP](docs/19_MVP_IMPLEMENTATION.md), [інструкції релізу](docs/13_DEPLOYMENT.md) і [маніфест академічних доказів](docs/25_ACADEMIC_EVIDENCE.md).
 
 ## Специфікація
-- `docs/00–22` — рішення, специфікація, приймання, журнал, локальний запуск та усний захист. Останній запис власниці має пріоритет для live-контракту.
+- `docs/00–25` — рішення, специфікація, приймання, журнал, локальний запуск, аудит та усний захист. Останній запис власниці має пріоритет для live-контракту.
 - prompts/: готові завдання для ролей, включно з генерацією портретів.
 - `reference/` — оригінальні вимоги викладача і документ передачі Stitch у `reference/stitch/`.
 - AGENTS.md: спільний контракт для coding agents; CLAUDE.md: посилання на контракт.
